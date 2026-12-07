@@ -8,6 +8,13 @@
       "when": 1796631535591,
       "tag": "0000_streamer_profiles_and_overlays",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796632116669,
+      "tag": "0001_restrict_overlay_reads_to_owner_and_exact_link",
+      "breakpoints": true
     }
   ]
 }

@@ -38,14 +38,10 @@ export function useSettings(id?: string) {
             }
           }
         } else {
-          const row = await supabase
-            .from("overlays")
-            .select("settings")
-            .eq("id", key)
-            .maybeSingle();
+          const row = await supabase.rpc("read_overlay_presentation", { overlay_id: key });
           if (row.error) throw row.error;
           if (!row.data) throw new Error("Este overlay no existe.");
-          if (active) setSettings(normalizeSettings(row.data.settings));
+          if (active) setSettings(normalizeSettings(row.data));
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "No se pudieron cargar los ajustes.");
@@ -60,6 +56,33 @@ export function useSettings(id?: string) {
   }, [id]);
   useEffect(() => {
     if (!overlayId) return;
+    if (id) {
+      let active = true;
+      let pending = false;
+      const refresh = async () => {
+        if (pending) return;
+        pending = true;
+        try {
+          const { data, error: readError } = await supabase.rpc("read_overlay_presentation", {
+            overlay_id: id,
+          });
+          if (!active) return;
+          if (readError || !data) {
+            setError("No se pudo actualizar el overlay. Comprobando la conexión…");
+          } else {
+            setError("");
+            setSettings(normalizeSettings(data));
+          }
+        } finally {
+          pending = false;
+        }
+      };
+      const timer = setInterval(() => void refresh(), 3000);
+      return () => {
+        active = false;
+        clearInterval(timer);
+      };
+    }
     const channel = supabase
       .channel(`overlay-${overlayId}-${Math.random()}`)
       .on(
@@ -71,7 +94,7 @@ export function useSettings(id?: string) {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [overlayId]);
+  }, [overlayId, id]);
   async function save() {
     setError("");
     if (!userId) throw new Error("Inicia sesión para guardar tu configuración.");

@@ -60,7 +60,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      read_overlay_presentation: { Args: { overlay_id: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

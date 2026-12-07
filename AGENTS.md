@@ -31,6 +31,7 @@ use the editor.
 
 ## Stream panel architecture
 - Keep overlay presentation and private controls in separate route trees; the OBS route must never render administration controls.
-- Store private identity in owner-only profiles and presentation-only settings in public-read overlays; RLS restricts every write to the owner.
+- Keep profiles and overlay rows owner-only; public OBS links use an exact-UUID read-only presentation RPC with an explicit field allowlist, never a table-wide public read.
+- Refresh public OBS presentation through the scoped RPC while its tab is open; owner controls keep owner-authorized row-change subscriptions.
 - Read public Twitch chat anonymously over IRC WebSocket; never issue PRIVMSG or automate chat publishing.
 - Keep parsing, normalization and participation rules in the stream model module so concrete behavior can be unit tested.
