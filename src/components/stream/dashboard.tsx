@@ -1,39 +1,839 @@
-import { useState, type ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
-import { LayoutDashboard, MessageSquare, Trophy, Users, Palette, Settings2, Radio, ArrowUpRight, ExternalLink, Copy, ChevronRight, Bell, Save, RotateCcw, Pause, Play, Monitor, Shield, HelpCircle, Flame, Target, Sparkles, Eye, Check, Unplug, Pin, LogOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
-import emblem from '@/assets/stream-emblem.asset.json';
-import { defaults, normalizeSettings, type Settings } from '@/lib/stream/model';
-import { useSettings } from '@/lib/stream/use-settings';
-import { Overlay } from './overlay';
-type Tab='Panel general'|'Chat en directo'|'Donantes'|'Comunidad'|'Apariencia'|'Integraciones'|'Configuración';
-const navigation=[{name:'Panel general' as Tab,icon:LayoutDashboard},{name:'Chat en directo' as Tab,icon:MessageSquare},{name:'Donantes' as Tab,icon:Trophy},{name:'Comunidad' as Tab,icon:Users},{name:'Apariencia' as Tab,icon:Palette},{name:'Integraciones' as Tab,icon:Unplug},{name:'Configuración' as Tab,icon:Settings2}];
-function Toggle({checked,onChange,label}:{checked:boolean;onChange:()=>void;label:string}){return <Button className={`toggle ${checked?'on':''}`} role="switch" aria-checked={checked} aria-label={label} onClick={onChange}><i/></Button>;}
-function Section({title,icon,children,tag}:{title:string;icon:ReactNode;children:ReactNode;tag?:string}) {return <section className="settings-section"><div className="settings-title"><h3>{icon}{title}</h3>{tag&&<small>{tag}</small>}</div>{children}</section>;}
-export function Dashboard(){const {settings:s,setSettings,overlayId,userId,profile,setProfile,error,loading,save}=useSettings();const [tab,setTab]=useState<Tab>('Panel general');const [notice,setNotice]=useState('');const [saving,setSaving]=useState(false);const [paused,setPaused]=useState(false);const [copied,setCopied]=useState(false);
- function update<K extends keyof Settings>(key:K,value:Settings[K]){setSettings(prev=>normalizeSettings({...prev,[key]:value}));setNotice('');}
- async function persist(){setSaving(true);try{await save();setNotice('Configuration guardada. Tu overlay se ha actualizado.');}catch(e){setNotice(e instanceof Error?e.message:'No se pudo guardar.');}finally{setSaving(false);}}
- function overlayUrl(){const url=new URL('/overlay',window.location.origin);if(overlayId)url.searchParams.set('id',overlayId);else url.searchParams.set('demo',JSON.stringify(s));return url.toString();}
- async function copy(){try{await navigator.clipboard.writeText(overlayUrl());setCopied(true);setTimeout(()=>setCopied(false),2500);}catch{setNotice('No se pudo copiar el enlace. Abre el overlay y copia su dirección.');}}
- const show=(...tabs:Tab[])=>tab==='Panel general'||tabs.includes(tab);
- const modules=[{key:'chat' as const,name:'Chat en directo',detail:'El protagonista de tu directo',icon:MessageSquare},{key:'donors' as const,name:'Top donantes',detail:'Reconocimiento en rotación · Demo',icon:Trophy},{key:'question' as const,name:'Pregunta del directo',detail:'Dale conversación a la comunidad',icon:Sparkles},{key:'goal' as const,name:'Meta de comunidad',detail:'Un objetivo que conseguir juntos',icon:Target},{key:'community' as const,name:'Insignia de comunidad',detail:'Tu crew, siempre presente',icon:Users}];
- return <div className="app-shell"><aside className="sidebar"><Link to="/" className="brand"><img src={emblem.url} alt="Calabaza Live"/><div><strong>CALABAZA<span>LIVE</span></strong><small>STREAMER CONTROL</small></div></Link><div className="nav-label">TU ESPACIO</div><nav>{navigation.map((n,i)=><Button key={n.name} variant="ghost" className={`nav-item ${tab===n.name?'active':''}`} onClick={()=>setTab(n.name)} title={n.name}><n.icon size={17}/><span>{n.name}</span>{i===5&&<span className="nav-count">2</span>}</Button>)}</nav><div className="sidebar-bottom"><div className="obs-status"><Monitor size={20}/><div>Preparado para OBS<small>Browser Source · Vertical</small></div></div><div className="sidebar-profile"><div className="avatar">YC</div><div><strong>{s.channel}</strong><small>{userId?'Espacio privado':'Vista de demostración'}</small></div>{userId&&<Button variant="ghost" size="icon" title="Cerrar sesión" onClick={()=>supabase.auth.signOut()}><LogOut/></Button>}</div></div></aside>
- <div className="workspace"><header className="topbar"><div className="breadcrumb">Tu espacio <ChevronRight size={12}/><strong>{tab}</strong></div><div className="topbar-right"><span className="status-pill"><i className="demo-dot"/> {s.twitch?'TWITCH ACTIVADO · DONANTES DEMO':'MODO DEMO'}</span><Button variant="ghost" size="icon" title="Estado de integraciones" onClick={()=>setTab('Integraciones')}><Bell/></Button><div className="avatar">YC</div></div></header>
- <main className="main-content"><div className="page-heading"><div><div className="eyebrow">TU DIRECTO. TU COMUNIDAD.</div><h1>{tab==='Panel general'?'Todo listo para tu próximo directo':tab}</h1><p className="page-subtitle">{tab==='Panel general'?'Un chat con vida. Una comunidad que se siente en casa.':'Personaliza cada detalle de tu espacio en directo.'}</p></div><div className="heading-actions"><Button variant="outline" onClick={copy}>{copied?<Check/>:<Copy/>}{copied?'Enlace copiado':'Copiar enlace OBS'}</Button><Button onClick={()=>window.open(overlayUrl(),'_blank','noopener,noreferrer')}><ExternalLink/>Abrir overlay</Button></div></div>
- {(notice||error)&&<div className="notice" role="status">{notice||error}{!userId&&notice.includes('sesión')&&<> <Link to="/auth" className="text-primary">Continuar al acceso privado →</Link></>}</div>}
- <div className="stats-row"><div className="stat-card"><div className="stat-icon"><MessageSquare size={19}/></div><div><label>CHAT DE TWITCH</label><strong>{s.twitch?'Lectura en vivo':'Modo demo'}<small>{s.twitch?s.channel:'Sin conectar'}</small></strong></div></div><div className="stat-card"><div className="stat-icon"><Trophy size={19}/></div><div><label>RANKING DE DONANTES</label><strong>{s.period}<small>Datos demo</small></strong></div></div><div className="stat-card"><div className="stat-icon"><Users size={19}/></div><div><label>MÓDULOS ACTIVOS</label><strong>{modules.filter(m=>s[m.key]).length} <small>de 5 disponibles</small></strong></div></div></div>
- <div className="dashboard-grid"><section><div className="section-heading"><h2><Eye size={16}/>Vista previa del overlay</h2><span className="status-pill"><i className="live-dot"/> {paused?'ROTACIÓN PAUSADA':'VISTA PREVIA'}</span></div><div className="preview-stage"><Overlay settings={s} preview paused={paused} onPin={m=>update('pinned',`${m.name}: ${m.text}`)}/></div><div className="preview-tools"><span>{s.width} × {s.height} px <span> · Vertical</span></span><div><Button variant="ghost" size="icon" title={paused?'Reanudar rotación':'Pausar rotación'} onClick={()=>setPaused(v=>!v)}>{paused?<Play/>:<Pause/>}</Button><Button variant="ghost" size="icon" title="Abrir vista limpia" onClick={()=>window.open(overlayUrl(),'_blank','noopener,noreferrer')}><ArrowUpRight/></Button></div></div><p className="preview-caption"><Shield size={12}/>Los controles nunca aparecen en el overlay.</p></section>
- <section className="settings-column"><div className="section-heading"><h2><Settings2 size={16}/>{tab==='Panel general'?'Ajustes del directo':tab}</h2>{userId?<small>Solo tú puedes editar</small>:<Link to="/auth" className="text-primary text-xs">Acceso privado <ChevronRight className="inline" size={11}/></Link>}</div>
- {show('Configuración','Integraciones')&&<Section title="Tu canal" icon={<Radio/>}><div className="field"><label htmlFor="channel">Nombre de usuario de Twitch</label><div className="channel-input"><span>@</span><input id="channel" value={s.channel} onChange={e=>update('channel',e.target.value)} /></div></div><div className="toggle-row"><div><span>Conectar chat de Twitch</span><small>Lectura pública · No envía mensajes</small></div><Toggle checked={s.twitch} label="Conectar chat de Twitch" onChange={()=>update('twitch',!s.twitch)}/></div></Section>}
- {show('Comunidad')&&<Section title="Pregunta del directo" icon={<Sparkles/>}><div className="field"><label htmlFor="question">¿De qué hablamos hoy?</label><textarea id="question" value={s.questionText} maxLength={200} onChange={e=>update('questionText',e.target.value)}/></div></Section>}
- {show('Comunidad')&&<Section title="Meta de comunidad" icon={<Target/>} tag="ACTUALIZACIÓN MANUAL"><div className="field"><label htmlFor="goal-title">Nombre del objetivo</label><input id="goal-title" value={s.goalText} onChange={e=>update('goalText',e.target.value)}/></div><div className="field-row"><div className="field"><label htmlFor="current">Progreso actual</label><input id="current" type="number" min="0" value={s.goalCurrent} onChange={e=>update('goalCurrent',Number(e.target.value))}/></div><div className="field"><label htmlFor="target">Objetivo</label><input id="target" type="number" min="1" value={s.goalTarget} onChange={e=>update('goalTarget',Number(e.target.value))}/></div></div></Section>}
- {show('Donantes')&&<Section title="Rotativa de donantes" icon={<Trophy/>}><div className="segments">{(['Semanal','Mensual','Histórico'] as const).map(p=><Button key={p} variant="ghost" className={s.period===p?'selected':''} onClick={()=>update('period',p)}>{p}</Button>)}</div><div className="range-label"><label htmlFor="rotation">Duración de cada tarjeta</label><b>{s.rotation} segundos</b></div><input id="rotation" type="range" min="3" max="30" value={s.rotation} onChange={e=>update('rotation',Number(e.target.value))}/><div className="toggle-row"><div><span>Mostrar importes</span></div><Toggle checked={s.showAmounts} label="Mostrar importes" onChange={()=>update('showAmounts',!s.showAmounts)}/></div>{tab==='Donantes'&&<><p className="field-help">ShadowKing · 125 € / LunaPixel · 85 € / DaniGG · 50 €. Ejemplos ficticios; los periodos no representan donaciones reales.</p><Button variant="outline" className="mt-3" onClick={()=>setPaused(v=>!v)}>{paused?<Play/>:<Pause/>}{paused?'Reanudar':'Fijar tarjeta actual'}</Button></>}</Section>}
- {tab==='Panel general'&&<Section title="Módulos del overlay" icon={<LayoutDashboard/>}>{modules.map(m=><div key={m.key} className="module-row"><div className="module-icon"><m.icon/></div><div>{m.name}<small>{m.detail}</small></div><Toggle label={m.name} checked={s[m.key]} onChange={()=>update(m.key,!s[m.key])}/></div>)}</Section>}
- {tab==='Chat en directo'&&<><Section title="Presentación del chat" icon={<MessageSquare/>}><div className="field"><label htmlFor="message-count">Mensajes visibles</label><input id="message-count" type="number" min="1" max="30" value={s.maxMessages} onChange={e=>update('maxMessages',Number(e.target.value))}/></div><div className="segments">{(['normal','compact'] as const).map(d=><Button variant="ghost" key={d} className={s.density===d?'selected':''} onClick={()=>update('density',d)}>{d==='normal'?'Cómodo':'Compacto'}</Button>)}</div><div className="toggle-row"><span className="text-xs">Ocultar comandos (!)</span><Toggle label="Ocultar comandos" checked={s.hideCommands} onChange={()=>update('hideCommands',!s.hideCommands)}/></div></Section><Section title="Usuarios destacados" icon={<Flame/>}><div className="field"><label htmlFor="featured">Nombres separados por comas</label><input id="featured" value={s.featured} onChange={e=>update('featured',e.target.value)}/></div></Section><Section title="Mensaje fijado" icon={<Pin/>}><textarea aria-label="Mensaje fijado" value={s.pinned} onChange={e=>update('pinned',e.target.value)}/><Button variant="outline" className="mt-3" onClick={()=>update('pinned','')}><RotateCcw/>Quitar mensaje fijado</Button></Section></>}
- {tab==='Comunidad'&&<><Section title="Módulos de participación" icon={<Users/>}>{modules.filter(m=>['question','goal','community'].includes(m.key)).map(m=><div key={m.key} className="toggle-row"><span className="text-xs">{m.name}</span><Toggle label={m.name} checked={s[m.key]} onChange={()=>update(m.key,!s[m.key])}/></div>)}<div className="field"><label htmlFor="badge">Insignia del evento</label><input id="badge" value={s.badge} onChange={e=>update('badge',e.target.value)}/></div></Section><Section title="Bienvenidas y recordatorios" icon={<Bell/>}><div className="toggle-row"><span className="text-xs">Dar la bienvenida</span><Toggle label="Dar la bienvenida" checked={s.welcome} onChange={()=>update('welcome',!s.welcome)}/></div><input aria-label="Texto de bienvenida" value={s.welcomeText} onChange={e=>update('welcomeText',e.target.value)}/><div className="toggle-row"><span className="text-xs">Recordatorio de participación</span><Toggle label="Recordatorio de participación" checked={s.reminders} onChange={()=>update('reminders',!s.reminders)}/></div><input aria-label="Texto de recordatorio" value={s.reminderText} onChange={e=>update('reminderText',e.target.value)}/><div className="field-row mt-3"><div className="field"><label>Frecuencia (minutos)</label><input aria-label="Frecuencia del recordatorio" type="number" min="1" value={s.reminderMinutes} onChange={e=>update('reminderMinutes',Math.max(1,Number(e.target.value)))}/></div><div className="field"><label>Duración bienvenida (s)</label><input aria-label="Duración bienvenida" type="number" min="5" value={s.alertSeconds} onChange={e=>update('alertSeconds',Math.max(5,Number(e.target.value)))}/></div></div><p className="field-help">Solo aparece en el overlay. Nunca publica en Twitch.</p></Section></>}
- {tab==='Apariencia'&&<><Section title="Formato de OBS" icon={<Monitor/>}><div className="field-row"><div className="field"><label>Ancho (px)</label><input aria-label="Ancho del overlay" type="number" min="280" max="900" value={s.width} onChange={e=>update('width',Number(e.target.value))}/></div><div className="field"><label>Alto mínimo (px)</label><input aria-label="Alto del overlay" type="number" min="400" max="2000" value={s.height} onChange={e=>update('height',Number(e.target.value))}/></div></div><div className="range-label"><label htmlFor="opacity">Opacidad del fondo</label><b>{s.opacity}%</b></div><input id="opacity" type="range" min="0" max="100" value={s.opacity} onChange={e=>update('opacity',Number(e.target.value))}/></Section><Section title="Identidad visual" icon={<Palette/>}><div className="swatches">{(['red','crimson'] as const).map(c=><Button key={c} title={c==='red'?'Rojo intenso':'Rojo carmesí'} aria-label={c==='red'?'Rojo intenso':'Rojo carmesí'} className={`swatch ${c} ${s.color===c?'selected':''}`} onClick={()=>update('color',c)}/>)}</div><div className="toggle-row"><span className="text-xs">Animaciones discretas</span><Toggle label="Animaciones discretas" checked={s.animations} onChange={()=>update('animations',!s.animations)}/></div></Section></>}
- {tab==='Integraciones'&&<><div className="connection-box"><h3>Twitch · Chat público</h3><p>Activa la lectura con el nombre de tu canal. Los mensajes e insignias provienen del chat público; no hacen falta claves para leerlo. La conexión se confirma en el propio overlay.</p><span className="status-pill">{s.twitch?'Conexión solicitada':'Desconectado'}</span></div><div className="connection-box"><h3>Donaciones y alertas</h3><p>Sin fuente conectada. Para StreamElements o Streamlabs hace falta autorizar tu cuenta y recibir eventos verificados. Suscripciones nuevas y seguidores requieren autorización de Twitch y sus permisos correspondientes. Los ejemplos actuales son demo.</p><span className="status-pill"><i className="demo-dot"/>Pendiente de conectar</span></div><div className="connection-box"><h3>Datos protegidos</h3><p>El acceso privado guarda tus ajustes en Lovable Cloud. El overlay solo lee su presentación, no tu perfil ni tus credenciales.</p><Button variant="outline" asChild><Link to="/auth"><Shield/>Acceso del streamer</Link></Button></div></>}
- {tab==='Configuración'&&<Section title="Perfil del streamer" icon={<Shield/>}><div className="field"><label htmlFor="display-name">Nombre visible</label><input id="display-name" value={profile} onChange={e=>setProfile(e.target.value)}/></div><Button variant="outline" onClick={()=>{if(window.confirm('¿Restaurar los ajustes predeterminados?')){setSettings(defaults);setNotice('Valores restaurados. Guarda para aplicarlos al overlay.');}}}><RotateCcw/>Restaurar valores</Button></Section>}
- <div className="save-footer"><span>{loading?'Cargando ajustes…':userId?'Cambios listos para guardar':'Demo · Cambios sin guardar'}</span><Button size="sm" disabled={saving||loading} onClick={persist}><Save/>{saving?'Guardando…':'Guardar cambios'}</Button></div></section></div><footer className="fine-footer"><span>CALABAZA LIVE <span> / </span> Hecho para tu comunidad.</span><Button variant="link" size="sm" onClick={()=>setTab('Integraciones')}><HelpCircle/>Integraciones y conexión</Button></footer></main></div></div>;
+import { useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  LayoutDashboard,
+  MessageSquare,
+  Trophy,
+  Users,
+  Palette,
+  Settings2,
+  Radio,
+  ArrowUpRight,
+  ExternalLink,
+  Copy,
+  ChevronRight,
+  Bell,
+  Save,
+  RotateCcw,
+  Pause,
+  Play,
+  Monitor,
+  Shield,
+  HelpCircle,
+  Flame,
+  Target,
+  Sparkles,
+  Eye,
+  Check,
+  Unplug,
+  Pin,
+  LogOut,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import emblem from "@/assets/stream-emblem.asset.json";
+import { defaults, normalizeSettings, type Settings } from "@/lib/stream/model";
+import { useSettings } from "@/lib/stream/use-settings";
+import { Overlay } from "./overlay";
+type Tab =
+  | "Panel general"
+  | "Chat en directo"
+  | "Donantes"
+  | "Comunidad"
+  | "Apariencia"
+  | "Integraciones"
+  | "Configuración";
+const navigation = [
+  { name: "Panel general" as Tab, icon: LayoutDashboard },
+  { name: "Chat en directo" as Tab, icon: MessageSquare },
+  { name: "Donantes" as Tab, icon: Trophy },
+  { name: "Comunidad" as Tab, icon: Users },
+  { name: "Apariencia" as Tab, icon: Palette },
+  { name: "Integraciones" as Tab, icon: Unplug },
+  { name: "Configuración" as Tab, icon: Settings2 },
+];
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+}) {
+  return (
+    <Button
+      className={`toggle ${checked ? "on" : ""}`}
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+    >
+      <i />
+    </Button>
+  );
+}
+function Section({
+  title,
+  icon,
+  children,
+  tag,
+}: {
+  title: string;
+  icon: ReactNode;
+  children: ReactNode;
+  tag?: string;
+}) {
+  return (
+    <section className="settings-section">
+      <div className="settings-title">
+        <h3>
+          {icon}
+          {title}
+        </h3>
+        {tag && <small>{tag}</small>}
+      </div>
+      {children}
+    </section>
+  );
+}
+export function Dashboard() {
+  const {
+    settings: s,
+    setSettings,
+    overlayId,
+    userId,
+    profile,
+    setProfile,
+    error,
+    loading,
+    save,
+  } = useSettings();
+  const [tab, setTab] = useState<Tab>("Panel general");
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [copied, setCopied] = useState(false);
+  function update<K extends keyof Settings>(key: K, value: Settings[K]) {
+    setSettings((prev) =>
+      normalizeSettings({
+        ...prev,
+        [key]: value,
+        ...(key === "goalCurrent" || key === "goalTarget" ? { goalManual: true } : {}),
+      }),
+    );
+    setNotice("");
+  }
+  async function persist() {
+    setSaving(true);
+    try {
+      await save();
+      setNotice("Configuración guardada. Tu overlay se ha actualizado.");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "No se pudo guardar.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  function overlayUrl() {
+    const url = new URL("/overlay", window.location.origin);
+    if (overlayId) url.searchParams.set("id", overlayId);
+    else url.searchParams.set("demo", JSON.stringify(s));
+    return url.toString();
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(overlayUrl());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setNotice("No se pudo copiar el enlace. Abre el overlay y copia su dirección.");
+    }
+  }
+  const show = (...tabs: Tab[]) => tab === "Panel general" || tabs.includes(tab);
+  const modules = [
+    {
+      key: "chat" as const,
+      name: "Chat en directo",
+      detail: "El protagonista de tu directo",
+      icon: MessageSquare,
+    },
+    {
+      key: "donors" as const,
+      name: "Top donantes",
+      detail: "Reconocimiento en rotación · Demo",
+      icon: Trophy,
+    },
+    {
+      key: "question" as const,
+      name: "Pregunta del directo",
+      detail: "Dale conversación a la comunidad",
+      icon: Sparkles,
+    },
+    {
+      key: "goal" as const,
+      name: "Meta de comunidad",
+      detail: "Un objetivo que conseguir juntos",
+      icon: Target,
+    },
+    {
+      key: "community" as const,
+      name: "Insignia de comunidad",
+      detail: "Tu crew, siempre presente",
+      icon: Users,
+    },
+  ];
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link to="/" className="brand">
+          <img src={emblem.url} alt="Calabaza Live" />
+          <div>
+            <strong>
+              CALABAZA<span>LIVE</span>
+            </strong>
+            <small>STREAMER CONTROL</small>
+          </div>
+        </Link>
+        <div className="nav-label">TU ESPACIO</div>
+        <nav>
+          {navigation.map((n, i) => (
+            <Button
+              key={n.name}
+              variant="ghost"
+              className={`nav-item ${tab === n.name ? "active" : ""}`}
+              onClick={() => setTab(n.name)}
+              title={n.name}
+            >
+              <n.icon size={17} />
+              <span>{n.name}</span>
+              {i === 5 && <span className="nav-count">2</span>}
+            </Button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="obs-status">
+            <Monitor size={20} />
+            <div>
+              Preparado para OBS<small>Browser Source · Vertical</small>
+            </div>
+          </div>
+          <div className="sidebar-profile">
+            <div className="avatar">YC</div>
+            <div>
+              <strong>{s.channel}</strong>
+              <small>{userId ? "Espacio privado" : "Vista de demostración"}</small>
+            </div>
+            {userId && (
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Cerrar sesión"
+                onClick={() => supabase.auth.signOut()}
+              >
+                <LogOut />
+              </Button>
+            )}
+          </div>
+        </div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar">
+          <div className="breadcrumb">
+            Tu espacio <ChevronRight size={12} />
+            <strong>{tab}</strong>
+          </div>
+          <div className="topbar-right">
+            <span className="status-pill">
+              <i className="demo-dot" />{" "}
+              {s.twitch ? "TWITCH ACTIVADO · DONANTES DEMO" : "MODO DEMO"}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Estado de integraciones"
+              onClick={() => setTab("Integraciones")}
+            >
+              <Bell />
+            </Button>
+            <div className="avatar">YC</div>
+          </div>
+        </header>
+        <main className="main-content">
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">TU DIRECTO. TU COMUNIDAD.</div>
+              <h1>{tab === "Panel general" ? "Todo listo para tu próximo directo" : tab}</h1>
+              <p className="page-subtitle">
+                {tab === "Panel general"
+                  ? "Un chat con vida. Una comunidad que se siente en casa."
+                  : "Personaliza cada detalle de tu espacio en directo."}
+              </p>
+            </div>
+            <div className="heading-actions">
+              <Button variant="outline" onClick={copy}>
+                {copied ? <Check /> : <Copy />}
+                {copied ? "Enlace copiado" : "Copiar enlace OBS"}
+              </Button>
+              <Button onClick={() => window.open(overlayUrl(), "_blank", "noopener,noreferrer")}>
+                <ExternalLink />
+                Abrir overlay
+              </Button>
+            </div>
+          </div>
+          {(notice || error) && (
+            <div className="notice" role="status">
+              {notice || error}
+              {!userId && notice.includes("sesión") && (
+                <>
+                  {" "}
+                  <Link to="/auth" className="text-primary">
+                    Continuar al acceso privado →
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+          <div className="stats-row">
+            <div className="stat-card">
+              <div className="stat-icon">
+                <MessageSquare size={19} />
+              </div>
+              <div>
+                <label>CHAT DE TWITCH</label>
+                <strong>
+                  {s.twitch ? "Lectura en vivo" : "Modo demo"}
+                  <small>{s.twitch ? s.channel : "Sin conectar"}</small>
+                </strong>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon">
+                <Trophy size={19} />
+              </div>
+              <div>
+                <label>RANKING DE DONANTES</label>
+                <strong>
+                  {s.period}
+                  <small>Datos demo</small>
+                </strong>
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-icon">
+                <Users size={19} />
+              </div>
+              <div>
+                <label>MÓDULOS ACTIVOS</label>
+                <strong>
+                  {modules.filter((m) => s[m.key]).length} <small>de 5 disponibles</small>
+                </strong>
+              </div>
+            </div>
+          </div>
+          <div className="dashboard-grid">
+            <section>
+              <div className="section-heading">
+                <h2>
+                  <Eye size={16} />
+                  Vista previa del overlay
+                </h2>
+                <span className="status-pill">
+                  <i className="live-dot" /> {paused ? "ROTACIÓN PAUSADA" : "VISTA PREVIA"}
+                </span>
+              </div>
+              <div className="preview-stage">
+                <Overlay
+                  settings={s}
+                  preview
+                  paused={paused}
+                  onPin={(m) => update("pinned", `${m.name}: ${m.text}`)}
+                />
+              </div>
+              <div className="preview-tools">
+                <span>
+                  {s.width} × {s.height} px <span> · Vertical</span>
+                </span>
+                <div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title={paused ? "Reanudar rotación" : "Pausar rotación"}
+                    onClick={() => setPaused((v) => !v)}
+                  >
+                    {paused ? <Play /> : <Pause />}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Abrir vista limpia"
+                    onClick={() => window.open(overlayUrl(), "_blank", "noopener,noreferrer")}
+                  >
+                    <ArrowUpRight />
+                  </Button>
+                </div>
+              </div>
+              <p className="preview-caption">
+                <Shield size={12} />
+                Los controles nunca aparecen en el overlay.
+              </p>
+            </section>
+            <section className="settings-column">
+              <div className="section-heading">
+                <h2>
+                  <Settings2 size={16} />
+                  {tab === "Panel general" ? "Ajustes del directo" : tab}
+                </h2>
+                {userId ? (
+                  <small>Solo tú puedes editar</small>
+                ) : (
+                  <Link to="/auth" className="text-primary text-xs">
+                    Acceso privado <ChevronRight className="inline" size={11} />
+                  </Link>
+                )}
+              </div>
+              {show("Configuración", "Integraciones") && (
+                <Section title="Tu canal" icon={<Radio />}>
+                  <div className="field">
+                    <label htmlFor="channel">Nombre de usuario de Twitch</label>
+                    <div className="channel-input">
+                      <span>@</span>
+                      <input
+                        id="channel"
+                        value={s.channel}
+                        onChange={(e) => update("channel", e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="toggle-row">
+                    <div>
+                      <span>Conectar chat de Twitch</span>
+                      <small>Lectura pública · No envía mensajes</small>
+                    </div>
+                    <Toggle
+                      checked={s.twitch}
+                      label="Conectar chat de Twitch"
+                      onChange={() => update("twitch", !s.twitch)}
+                    />
+                  </div>
+                </Section>
+              )}
+              {show("Comunidad") && (
+                <Section title="Pregunta del directo" icon={<Sparkles />}>
+                  <div className="field">
+                    <label htmlFor="question">¿De qué hablamos hoy?</label>
+                    <textarea
+                      id="question"
+                      value={s.questionText}
+                      maxLength={200}
+                      onChange={(e) => update("questionText", e.target.value)}
+                    />
+                  </div>
+                </Section>
+              )}
+              {show("Comunidad") && (
+                <Section title="Meta de comunidad" icon={<Target />} tag="ACTUALIZACIÓN MANUAL">
+                  <div className="field">
+                    <label htmlFor="goal-title">Nombre del objetivo</label>
+                    <input
+                      id="goal-title"
+                      value={s.goalText}
+                      onChange={(e) => update("goalText", e.target.value)}
+                    />
+                  </div>
+                  <div className="field-row">
+                    <div className="field">
+                      <label htmlFor="current">Progreso actual</label>
+                      <input
+                        id="current"
+                        type="number"
+                        min="0"
+                        value={s.goalCurrent}
+                        onChange={(e) => update("goalCurrent", Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="target">Objetivo</label>
+                      <input
+                        id="target"
+                        type="number"
+                        min="1"
+                        value={s.goalTarget}
+                        onChange={(e) => update("goalTarget", Number(e.target.value))}
+                      />
+                    </div>
+                  </div>
+                </Section>
+              )}
+              {show("Donantes") && (
+                <Section title="Rotativa de donantes" icon={<Trophy />}>
+                  <div className="segments">
+                    {(["Semanal", "Mensual", "Histórico"] as const).map((p) => (
+                      <Button
+                        key={p}
+                        variant="ghost"
+                        className={s.period === p ? "selected" : ""}
+                        onClick={() => update("period", p)}
+                      >
+                        {p}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="range-label">
+                    <label htmlFor="rotation">Duración de cada tarjeta</label>
+                    <b>{s.rotation} segundos</b>
+                  </div>
+                  <input
+                    id="rotation"
+                    type="range"
+                    min="3"
+                    max="30"
+                    value={s.rotation}
+                    onChange={(e) => update("rotation", Number(e.target.value))}
+                  />
+                  <div className="toggle-row">
+                    <div>
+                      <span>Mostrar importes</span>
+                    </div>
+                    <Toggle
+                      checked={s.showAmounts}
+                      label="Mostrar importes"
+                      onChange={() => update("showAmounts", !s.showAmounts)}
+                    />
+                  </div>
+                  {tab === "Donantes" && (
+                    <>
+                      <p className="field-help">
+                        ShadowKing · 125 € / LunaPixel · 85 € / DaniGG · 50 €. Ejemplos ficticios;
+                        los periodos no representan donaciones reales.
+                      </p>
+                      <Button
+                        variant="outline"
+                        className="mt-3"
+                        onClick={() => update("donorPaused", !s.donorPaused)}
+                      >
+                        {s.donorPaused ? <Play /> : <Pause />}
+                        {s.donorPaused ? "Reanudar" : "Pausar rotación en OBS"}
+                      </Button>
+                    </>
+                  )}
+                </Section>
+              )}
+              {tab === "Panel general" && (
+                <Section title="Módulos del overlay" icon={<LayoutDashboard />}>
+                  {modules.map((m) => (
+                    <div key={m.key} className="module-row">
+                      <div className="module-icon">
+                        <m.icon />
+                      </div>
+                      <div>
+                        {m.name}
+                        <small>{m.detail}</small>
+                      </div>
+                      <Toggle
+                        label={m.name}
+                        checked={s[m.key]}
+                        onChange={() => update(m.key, !s[m.key])}
+                      />
+                    </div>
+                  ))}
+                </Section>
+              )}
+              {tab === "Chat en directo" && (
+                <>
+                  <Section title="Presentación del chat" icon={<MessageSquare />}>
+                    <div className="field">
+                      <label htmlFor="message-count">Mensajes visibles</label>
+                      <input
+                        id="message-count"
+                        type="number"
+                        min="1"
+                        max="30"
+                        value={s.maxMessages}
+                        onChange={(e) => update("maxMessages", Number(e.target.value))}
+                      />
+                    </div>
+                    <div className="segments">
+                      {(["normal", "compact"] as const).map((d) => (
+                        <Button
+                          variant="ghost"
+                          key={d}
+                          className={s.density === d ? "selected" : ""}
+                          onClick={() => update("density", d)}
+                        >
+                          {d === "normal" ? "Cómodo" : "Compacto"}
+                        </Button>
+                      ))}
+                    </div>
+                    <div className="toggle-row">
+                      <span className="text-xs">Ocultar comandos (!)</span>
+                      <Toggle
+                        label="Ocultar comandos"
+                        checked={s.hideCommands}
+                        onChange={() => update("hideCommands", !s.hideCommands)}
+                      />
+                    </div>
+                  </Section>
+                  <Section title="Usuarios destacados" icon={<Flame />}>
+                    <div className="field">
+                      <label htmlFor="featured">Nombres separados por comas</label>
+                      <input
+                        id="featured"
+                        value={s.featured}
+                        onChange={(e) => update("featured", e.target.value)}
+                      />
+                    </div>
+                  </Section>
+                  <Section title="Mensaje fijado" icon={<Pin />}>
+                    <textarea
+                      aria-label="Mensaje fijado"
+                      value={s.pinned}
+                      onChange={(e) => update("pinned", e.target.value)}
+                    />
+                    <Button variant="outline" className="mt-3" onClick={() => update("pinned", "")}>
+                      <RotateCcw />
+                      Quitar mensaje fijado
+                    </Button>
+                  </Section>
+                </>
+              )}
+              {tab === "Comunidad" && (
+                <>
+                  <Section title="Módulos de participación" icon={<Users />}>
+                    {modules
+                      .filter((m) => ["question", "goal", "community"].includes(m.key))
+                      .map((m) => (
+                        <div key={m.key} className="toggle-row">
+                          <span className="text-xs">{m.name}</span>
+                          <Toggle
+                            label={m.name}
+                            checked={s[m.key]}
+                            onChange={() => update(m.key, !s[m.key])}
+                          />
+                        </div>
+                      ))}
+                    <div className="field">
+                      <label htmlFor="badge">Insignia del evento</label>
+                      <input
+                        id="badge"
+                        value={s.badge}
+                        onChange={(e) => update("badge", e.target.value)}
+                      />
+                    </div>
+                  </Section>
+                  <Section title="Bienvenidas y recordatorios" icon={<Bell />}>
+                    <div className="toggle-row">
+                      <span className="text-xs">Dar la bienvenida</span>
+                      <Toggle
+                        label="Dar la bienvenida"
+                        checked={s.welcome}
+                        onChange={() => update("welcome", !s.welcome)}
+                      />
+                    </div>
+                    <input
+                      aria-label="Texto de bienvenida"
+                      value={s.welcomeText}
+                      onChange={(e) => update("welcomeText", e.target.value)}
+                    />
+                    <div className="toggle-row">
+                      <span className="text-xs">Recordatorio de participación</span>
+                      <Toggle
+                        label="Recordatorio de participación"
+                        checked={s.reminders}
+                        onChange={() => update("reminders", !s.reminders)}
+                      />
+                    </div>
+                    <input
+                      aria-label="Texto de recordatorio"
+                      value={s.reminderText}
+                      onChange={(e) => update("reminderText", e.target.value)}
+                    />
+                    <div className="field-row mt-3">
+                      <div className="field">
+                        <label>Frecuencia (minutos)</label>
+                        <input
+                          aria-label="Frecuencia del recordatorio"
+                          type="number"
+                          min="1"
+                          value={s.reminderMinutes}
+                          onChange={(e) =>
+                            update("reminderMinutes", Math.max(1, Number(e.target.value)))
+                          }
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Duración bienvenida (s)</label>
+                        <input
+                          aria-label="Duración bienvenida"
+                          type="number"
+                          min="5"
+                          value={s.alertSeconds}
+                          onChange={(e) =>
+                            update("alertSeconds", Math.max(5, Number(e.target.value)))
+                          }
+                        />
+                      </div>
+                    </div>
+                    <p className="field-help">
+                      Solo aparece en el overlay. Nunca publica en Twitch.
+                    </p>
+                  </Section>
+                </>
+              )}
+              {tab === "Apariencia" && (
+                <>
+                  <Section title="Formato de OBS" icon={<Monitor />}>
+                    <div className="field-row">
+                      <div className="field">
+                        <label>Ancho (px)</label>
+                        <input
+                          aria-label="Ancho del overlay"
+                          type="number"
+                          min="280"
+                          max="900"
+                          value={s.width}
+                          onChange={(e) => update("width", Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="field">
+                        <label>Alto mínimo (px)</label>
+                        <input
+                          aria-label="Alto del overlay"
+                          type="number"
+                          min="400"
+                          max="2000"
+                          value={s.height}
+                          onChange={(e) => update("height", Number(e.target.value))}
+                        />
+                      </div>
+                    </div>
+                    <div className="range-label">
+                      <label htmlFor="opacity">Opacidad del fondo</label>
+                      <b>{s.opacity}%</b>
+                    </div>
+                    <input
+                      id="opacity"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={s.opacity}
+                      onChange={(e) => update("opacity", Number(e.target.value))}
+                    />
+                  </Section>
+                  <Section title="Identidad visual" icon={<Palette />}>
+                    <div className="swatches">
+                      {(["red", "crimson"] as const).map((c) => (
+                        <Button
+                          key={c}
+                          title={c === "red" ? "Rojo intenso" : "Rojo carmesí"}
+                          aria-label={c === "red" ? "Rojo intenso" : "Rojo carmesí"}
+                          className={`swatch ${c} ${s.color === c ? "selected" : ""}`}
+                          onClick={() => update("color", c)}
+                        />
+                      ))}
+                    </div>
+                    <div className="toggle-row">
+                      <span className="text-xs">Animaciones discretas</span>
+                      <Toggle
+                        label="Animaciones discretas"
+                        checked={s.animations}
+                        onChange={() => update("animations", !s.animations)}
+                      />
+                    </div>
+                  </Section>
+                </>
+              )}
+              {tab === "Integraciones" && (
+                <>
+                  <div className="connection-box">
+                    <h3>Twitch · Chat público</h3>
+                    <p>
+                      Activa la lectura con el nombre de tu canal. Los mensajes e insignias
+                      provienen del chat público; no hacen falta claves para leerlo. La conexión se
+                      confirma en el propio overlay.
+                    </p>
+                    <span className="status-pill">
+                      {s.twitch ? "Conexión solicitada" : "Desconectado"}
+                    </span>
+                  </div>
+                  <div className="connection-box">
+                    <h3>Donaciones y alertas</h3>
+                    <p>
+                      Sin fuente conectada. Para StreamElements o Streamlabs hace falta autorizar tu
+                      cuenta y recibir eventos verificados. Suscripciones nuevas y seguidores
+                      requieren autorización de Twitch y sus permisos correspondientes. Los ejemplos
+                      actuales son demo.
+                    </p>
+                    <span className="status-pill">
+                      <i className="demo-dot" />
+                      Pendiente de conectar
+                    </span>
+                  </div>
+                  <div className="connection-box">
+                    <h3>Datos protegidos</h3>
+                    <p>
+                      El acceso privado guarda tus ajustes en Lovable Cloud. El overlay solo lee su
+                      presentación, no tu perfil ni tus credenciales.
+                    </p>
+                    <Button variant="outline" asChild>
+                      <Link to="/auth">
+                        <Shield />
+                        Acceso del streamer
+                      </Link>
+                    </Button>
+                  </div>
+                </>
+              )}
+              {tab === "Configuración" && (
+                <Section title="Perfil del streamer" icon={<Shield />}>
+                  <div className="field">
+                    <label htmlFor="display-name">Nombre visible</label>
+                    <input
+                      id="display-name"
+                      value={profile}
+                      onChange={(e) => setProfile(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (window.confirm("¿Restaurar los ajustes predeterminados?")) {
+                        setSettings(defaults);
+                        setNotice("Valores restaurados. Guarda para aplicarlos al overlay.");
+                      }
+                    }}
+                  >
+                    <RotateCcw />
+                    Restaurar valores
+                  </Button>
+                </Section>
+              )}
+              <div className="save-footer">
+                <span>
+                  {loading
+                    ? "Cargando ajustes…"
+                    : userId
+                      ? "Cambios listos para guardar"
+                      : "Demo · Cambios sin guardar"}
+                </span>
+                <Button size="sm" disabled={saving || loading} onClick={persist}>
+                  <Save />
+                  {saving ? "Guardando…" : "Guardar cambios"}
+                </Button>
+              </div>
+            </section>
+          </div>
+          <footer className="fine-footer">
+            <span>
+              CALABAZA LIVE <span> / </span> Hecho para tu comunidad.
+            </span>
+            <Button variant="link" size="sm" onClick={() => setTab("Integraciones")}>
+              <HelpCircle />
+              Integraciones y conexión
+            </Button>
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
 }
