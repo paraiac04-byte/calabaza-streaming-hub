@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Stream panel architecture
+- Keep overlay presentation and private controls in separate route trees; the OBS route must never render administration controls.
+- Store private identity in owner-only profiles and presentation-only settings in public-read overlays; RLS restricts every write to the owner.
+- Read public Twitch chat anonymously over IRC WebSocket; never issue PRIVMSG or automate chat publishing.
+- Keep parsing, normalization and participation rules in the stream model module so concrete behavior can be unit tested.

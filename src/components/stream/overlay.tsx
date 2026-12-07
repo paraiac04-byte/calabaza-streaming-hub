@@ -1,0 +1,25 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Crown, ShieldCheck, Star, Diamond, MessageSquare, Flame, Trophy, Pin, Sparkles, Users, Target } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import emblem from '@/assets/stream-emblem.asset.json';
+import { demoDonors, progress, visibleMessages, type Settings, type Message } from '@/lib/stream/model';
+import { useChat } from '@/lib/stream/use-chat';
+const roles={vip:{icon:Diamond,label:'VIP'},sub:{icon:Star,label:'SUB'},mod:{icon:ShieldCheck,label:'MOD'},streamer:{icon:Crown,label:'STREAMER'},viewer:{icon:MessageSquare,label:''}};
+export function Overlay({settings:s,preview=false,paused=false,onPin}:{settings:Settings;preview?:boolean;paused?:boolean;onPin?:(message:Message)=>void}) {
+ const [donor,setDonor]=useState(0);const [reminder,setReminder]=useState(false);const [welcome,setWelcome]=useState('');const {messages,status}=useChat(s.channel,s.twitch);
+ useEffect(()=>{if(paused)return;const t=setInterval(()=>setDonor(i=>(i+1)%demoDonors.length),s.rotation*1000);return ()=>clearInterval(t);},[s.rotation,paused]);
+ useEffect(()=>{if(!s.reminders)return;let hide:ReturnType<typeof setTimeout>;const t=setInterval(()=>{setReminder(true);hide=setTimeout(()=>setReminder(false),5000);},Math.max(1,s.reminderMinutes)*60000);return ()=>{clearInterval(t);clearTimeout(hide);setReminder(false);};},[s.reminders,s.reminderMinutes]);
+ useEffect(()=>{if(!s.welcome||!s.twitch)return;const last=messages.at(-1);if(!last)return;const isNew=messages.filter(m=>m.name===last.name).length===1;if(!isNew)return;setWelcome(`${s.welcomeText} ${last.name}`);const t=setTimeout(()=>setWelcome(''),Math.max(5,s.alertSeconds)*1000);return ()=>clearTimeout(t);},[messages,s.welcome,s.twitch,s.welcomeText,s.alertSeconds]);
+ const d=demoDonors[donor]??demoDonors[0]; const list=visibleMessages(messages,s);
+ const vars={'--overlay-width':`${s.width}px`,'--overlay-height':`${s.height}px`,'--overlay-opacity':`${s.opacity}%`,'--goal-progress':`${progress(s.goalCurrent,s.goalTarget)}%`} as CSSProperties;
+ return <div className={`stream-overlay ${preview?'is-preview':''} ${s.density} ${s.animations?'animated':''} ${s.color}`} style={vars}>
+ <header className="overlay-brand"><img src={emblem.url} alt="Emblema del canal"/><div><strong>{s.channel}</strong><span>LA COMUNIDAD NO PARA</span></div><Flame size={20}/></header>
+ {s.donors&&d&&<section className="donor-banner"><div className="overline"><Trophy size={13}/> TOP DONANTES <span className="demo-mini">DEMO</span><span className="period">{s.period}</span></div><div className="donor-person"><div className={`rank-medal rank-${d.rank}`}><Crown size={25}/><small>#{d.rank}</small></div><div><strong>{d.name}</strong><span>Gracias por ser parte de esto</span></div>{s.showAmounts&&<b>{d.amount.toFixed(2)} <small>€</small></b>}</div><div className="rotation-dots">{demoDonors.map((v,i)=><i key={v.name} className={i===donor?'active':''}/>)}</div></section>}
+ {s.goal&&<section className="overlay-goal"><div><span><Target size={13}/> META DE COMUNIDAD</span><small>{s.twitch?'MANUAL':'DEMO · MANUAL'}</small></div><p>{s.goalText}</p><div className="goal-track"><i/></div><footer><strong>{s.goalCurrent.toLocaleString('es')} <span>/ {s.goalTarget.toLocaleString('es')}</span></strong><b>{Math.round(progress(s.goalCurrent,s.goalTarget))}%</b></footer></section>}
+ {s.question&&<section className="overlay-question"><div className="overline"><Sparkles size={13}/> LA PREGUNTA DEL DIRECTO</div><p>{s.questionText}</p></section>}
+ {s.chat&&<section className="overlay-chat"><div className="chat-heading"><span><MessageSquare size={15}/> EL CHAT</span><small><i className={s.twitch?'live-dot':'demo-dot'}/>{status==='Demo'?'DEMO':status.toUpperCase()}</small></div>{s.pinned&&<div className="pinned-message"><Pin size={12}/>{s.pinned}</div>}
+ <div className="chat-list">{!list.length&&<p className="empty-chat">{status==='Conectado'?'Esperando el primer mensaje…':status==='Conectando'?'Conectando con Twitch…':status}</p>}{list.map(m=>{const r=roles[m.role];const Icon=r.icon;const special=s.featured.split(',').map(n=>n.trim().toLowerCase()).includes(m.name.toLowerCase());return <article key={m.id} className={`chat-message role-${m.role} ${special?'featured':''}`}><div className="message-author">{m.role!=='viewer'&&<Icon size={13}/>}<strong>{m.name}</strong>{r.label&&<small>{r.label}</small>}{special&&<Star size={11}/>}<time>ahora</time>{preview&&onPin&&<Button variant="ghost" size="icon" title={`Fijar mensaje de ${m.name}`} onClick={()=>onPin(m)}><Pin/></Button>}</div><p>{m.text}</p>{m.detail&&<span className="sub-detail">{m.detail}</span>}</article>;})}</div></section>}
+ {(welcome||reminder)&&<div className="participation-note">{welcome||s.reminderText}</div>}
+ {s.community&&<footer className="overlay-community"><Users size={14}/><span>{s.badge}</span><Flame size={13}/><strong>CALABAZA CREW</strong></footer>}
+ </div>;
+}
