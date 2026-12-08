@@ -32,13 +32,15 @@ export type Settings = {
   pinned: string;
   twitch: boolean;
   color: "red" | "crimson";
+  layoutVersion: number;
+  reactions: boolean;
 };
 export const defaults: Settings = {
   channel: "yosoyelcalabaza",
-  width: 400,
-  height: 800,
-  opacity: 100,
-  density: "normal",
+  width: 340,
+  height: 560,
+  opacity: 62,
+  density: "compact",
   animations: true,
   chat: true,
   donors: true,
@@ -67,6 +69,8 @@ export const defaults: Settings = {
   pinned: "",
   twitch: false,
   color: "red",
+  layoutVersion: 2,
+  reactions: true,
 };
 export type Message = {
   id: string;
@@ -74,6 +78,7 @@ export type Message = {
   text: string;
   role: "vip" | "sub" | "mod" | "streamer" | "viewer";
   detail?: string;
+  bits?: number;
 };
 export const demoMessages: Message[] = [
   { id: "1", name: "PixelNinja", text: "¡Ya estamos aquí! Buenas, familia 🔥", role: "viewer" },
@@ -142,6 +147,7 @@ export function parseMessage(line: string): Message | null {
     name,
     text: match[3] ?? "",
     role,
+    ...(Number(tags["bits"]) > 0 ? { bits: Number(tags["bits"]) } : {}),
     ...(tags["badge-info"]?.includes("subscriber/")
       ? { detail: `${tags["badge-info"].split("subscriber/")[1]} meses` }
       : {}),
@@ -149,16 +155,39 @@ export function parseMessage(line: string): Message | null {
 }
 export function normalizeSettings(value: unknown): Settings {
   const s = { ...defaults, ...(value && typeof value === "object" ? value : {}) } as Settings;
+  const legacy = !!value && typeof value === "object" && !("layoutVersion" in value);
   return {
     ...s,
-    width: Math.max(280, Math.min(900, Number(s.width) || 400)),
-    height: Math.max(400, Math.min(2000, Number(s.height) || 800)),
+    layoutVersion: 2,
+    density: legacy ? "compact" : s.density,
+    width: Math.max(280, Math.min(900, Number(legacy && s.width === 400 ? 340 : s.width) || 340)),
+    height: Math.max(400, Math.min(2000, Number(legacy && s.height === 800 ? 560 : s.height) || 560)),
     goalCurrent: Math.max(0, Number(s.goalCurrent) || 0),
     goalTarget: Math.max(1, Number(s.goalTarget) || 1000),
     maxMessages: Math.max(1, Math.min(30, Number(s.maxMessages) || 7)),
     rotation: Math.max(3, Number(s.rotation) || 8),
-    opacity: Math.max(0, Math.min(100, Number(s.opacity) || 0)),
+    opacity: Math.max(0, Math.min(100, Number(legacy && s.opacity === 100 ? 62 : s.opacity) || 0)),
   };
+}
+export type ReactionKind = "gg" | "bits" | "raid" | "hype" | "sub" | "follow";
+export type StreamReaction = {
+  id: string;
+  kind: ReactionKind;
+  name: string;
+  amount: number;
+  level: number;
+  progress: number;
+  test: boolean;
+};
+export function chatReaction(message: Message): StreamReaction | null {
+  const kind = message.bits && message.bits > 0 ? "bits" : /(^|[^a-z0-9_])gg([^a-z0-9_]|$)/i.test(message.text) ? "gg" : null;
+  return kind ? { id: message.id, kind, name: message.name, amount: message.bits ?? 0, level: 1, progress: 0, test: false } : null;
+}
+export function eventReaction(id: string, type: string, event: Record<string, unknown>): StreamReaction | null {
+  const kind: ReactionKind | null = type === "channel.cheer" ? "bits" : type === "channel.raid" ? "raid" : type.startsWith("channel.hype_train.") ? "hype" : type === "channel.follow" ? "follow" : type === "channel.subscribe" || type === "channel.subscription.gift" ? "sub" : null;
+  if (!kind) return null;
+  const number = (key: string) => Math.max(0, Number(event[key]) || 0);
+  return { id, kind, name: String(event["from_broadcaster_user_name"] ?? event["user_name"] ?? "La comunidad").slice(0, 80), amount: kind === "bits" ? number("bits") : kind === "raid" ? number("viewers") : number("total"), level: Math.max(1, number("level")), progress: progress(number("progress"), number("goal")), test: false };
 }
 export function pageHead(title: string, description: string) {
   return {
