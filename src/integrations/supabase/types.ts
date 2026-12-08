@@ -87,6 +87,7 @@ export type Database = {
         Row: {
           amount: number
           created_at: string
+          gifted: boolean
           id: string
           kind: string
           level: number
@@ -99,6 +100,7 @@ export type Database = {
         Insert: {
           amount?: number
           created_at?: string
+          gifted?: boolean
           id: string
           kind: string
           level?: number
@@ -110,6 +112,7 @@ export type Database = {
         Update: {
           amount?: number
           created_at?: string
+          gifted?: boolean
           id?: string
           kind?: string
           level?: number
@@ -128,12 +131,49 @@ export type Database = {
           },
         ]
       }
+      stream_monthly_stats: {
+        Row: {
+          highlights: NonNullable<Json>
+          month: string
+          overlay_id: string
+          revision: number
+          state: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          highlights?: NonNullable<Json>
+          month: string
+          overlay_id: string
+          revision?: number
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          highlights?: NonNullable<Json>
+          month?: string
+          overlay_id?: string
+          revision?: number
+          state?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stream_monthly_stats_overlay_id_fkey"
+            columns: ["overlay_id"]
+            isOneToOne: false
+            referencedRelation: "overlays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       read_overlay_events: { Args: { overlay_id: string }; Returns: Json }
+      read_overlay_highlights: { Args: { overlay_id: string }; Returns: Json }
       read_overlay_presentation: { Args: { overlay_id: string }; Returns: Json }
     }
     Enums: {
