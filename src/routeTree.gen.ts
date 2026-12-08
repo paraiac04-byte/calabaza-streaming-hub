@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as OverlayRouteImport } from './routes/overlay'
 import { Route as AuthenticatedControlRouteImport } from './routes/_authenticated/control'
+import { Route as ApiPublicOauthTwitchReturnRouteImport } from './routes/api/public/oauth/twitch/return'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -39,18 +40,26 @@ const AuthenticatedControlRoute = AuthenticatedControlRouteImport.update({
   path: '/control',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicOauthTwitchReturnRoute =
+  ApiPublicOauthTwitchReturnRouteImport.update({
+    id: '/api/public/oauth/twitch/return',
+    path: '/api/public/oauth/twitch/return',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/overlay': typeof OverlayRoute
   '/control': typeof AuthenticatedControlRoute
+  '/api/public/oauth/twitch/return': typeof ApiPublicOauthTwitchReturnRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/overlay': typeof OverlayRoute
   '/control': typeof AuthenticatedControlRoute
+  '/api/public/oauth/twitch/return': typeof ApiPublicOauthTwitchReturnRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -59,12 +68,15 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/overlay': typeof OverlayRoute
   '/_authenticated/control': typeof AuthenticatedControlRoute
+  '/api/public/oauth/twitch/return': typeof ApiPublicOauthTwitchReturnRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/overlay' | '/control'
+  fullPaths:
+    '/' | '/auth' | '/overlay' | '/control' | '/api/public/oauth/twitch/return'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/overlay' | '/control'
+  to:
+    '/' | '/auth' | '/overlay' | '/control' | '/api/public/oauth/twitch/return'
   id:
     | '__root__'
     | '/'
@@ -72,6 +84,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/overlay'
     | '/_authenticated/control'
+    | '/api/public/oauth/twitch/return'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -79,6 +92,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   OverlayRoute: typeof OverlayRoute
+  ApiPublicOauthTwitchReturnRoute: typeof ApiPublicOauthTwitchReturnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -118,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedControlRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/oauth/twitch/return': {
+      id: '/api/public/oauth/twitch/return'
+      path: '/api/public/oauth/twitch/return'
+      fullPath: '/api/public/oauth/twitch/return'
+      preLoaderRoute: typeof ApiPublicOauthTwitchReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -137,6 +158,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   OverlayRoute: OverlayRoute,
+  ApiPublicOauthTwitchReturnRoute: ApiPublicOauthTwitchReturnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

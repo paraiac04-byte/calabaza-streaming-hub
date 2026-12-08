@@ -51,6 +51,11 @@
   --google-bg: oklch(0.185 0.002 285);
   --google-border: oklch(0.65 0.003 285);
   --google-text: oklch(0.92 0.003 285);
+  --neon-red: oklch(0.67 0.26 25);
+  --neon-crimson: oklch(0.65 0.26 15);
+  --neon-glow: 0 0 7px color-mix(in oklch, var(--primary) 60%, transparent), 0 0 22px color-mix(in oklch, var(--primary) 23%, transparent);
+  --reaction-glow: 0 0 20px color-mix(in oklch, var(--primary) 50%, transparent);
+  --effect-surface: oklch(0.16 0.015 25 / 0.92);
 }
 * {
   border-color: var(--border);
@@ -656,7 +661,7 @@ h1 {
   min-height: var(--overlay-height);
   flex-shrink: 0;
   background: color-mix(in oklch, var(--overlay-bg) var(--overlay-opacity), transparent);
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   border-top: 3px solid var(--primary);
@@ -664,7 +669,7 @@ h1 {
   font-size: 13px;
 }
 .stream-overlay.crimson {
-  --primary: oklch(0.54 0.2 15);
+  --primary: var(--neon-crimson);
 }
 .stream-overlay.is-preview {
   width: min(var(--overlay-width), 100%);
@@ -1022,6 +1027,7 @@ h1 {
   background: transparent;
   min-height: 100vh;
   overflow: hidden;
+  padding: 90px 72px;
 }
 .auth-page {
   min-height: 100vh;
@@ -1311,3 +1317,104 @@ h1 {
 .pinned-message {
   flex-shrink: 0;
 }
+
+/* Compact glass presentation. Dimensions describe the panel, not the outward effects. */
+.stream-overlay {
+  --primary: var(--neon-red);
+  --muted-foreground: oklch(0.8 0.008 285);
+  position: relative;
+  border: 1px solid color-mix(in oklch, var(--primary) 65%, transparent);
+  border-top-width: 2px;
+  border-radius: 6px;
+  box-shadow: var(--neon-glow);
+}
+.stream-overlay.crimson { --primary: var(--neon-crimson); }
+.stream-overlay section { background-color: transparent; }
+.stream-overlay .overlay-brand { padding: 9px 12px; gap: 8px; }
+.stream-overlay .overlay-brand img { width: 28px; height: 28px; }
+.stream-overlay .overlay-brand strong { font-size: 20px; }
+.stream-overlay .overlay-brand span { letter-spacing: 0; }
+.stream-overlay .donor-banner { padding: 8px 12px; background: color-mix(in oklch, var(--primary) 8%, transparent); }
+.stream-overlay .donor-person { margin-top: 5px; gap: 8px; }
+.stream-overlay .rank-medal { width: 27px; height: 27px; }
+.stream-overlay .rank-medal > svg { width: 17px; }
+.stream-overlay .donor-person strong { font-size: 17px; }
+.stream-overlay .donor-person span { margin-top: 0; }
+.stream-overlay .donor-person > b { font-size: 21px; }
+.stream-overlay .rotation-dots { margin-top: 6px; }
+.stream-overlay .overlay-goal { padding: 8px 12px; }
+.stream-overlay .overlay-goal p { margin: 5px 0; font-size: 11px; }
+.stream-overlay .overlay-goal footer { margin-top: 4px; }
+.stream-overlay .goal-track { height: 3px; overflow: visible; }
+.stream-overlay .goal-track i { box-shadow: var(--neon-glow); border-radius: 2px; }
+.stream-overlay .overlay-question { margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.stream-overlay .overlay-question p { margin-top: 4px; line-height: 1.35; font-size: 11px; overflow-wrap: anywhere; }
+.stream-overlay .overline, .stream-overlay .overlay-goal span, .stream-overlay .chat-heading > span, .stream-overlay .overlay-community strong { letter-spacing: 0; }
+.stream-overlay .overlay-chat { padding: 8px 12px; min-height: 90px; }
+.stream-overlay .chat-heading { padding-bottom: 6px; margin-bottom: 3px; }
+.stream-overlay .overlay-community { padding: 7px 12px; gap: 5px; flex-wrap: wrap; }
+.stream-overlay .chat-message { overflow-wrap: anywhere; }
+.stream-overlay .message-author { flex-wrap: wrap; gap: 4px; }
+.stream-overlay .message-author strong { min-width: 0; overflow-wrap: anywhere; }
+.stream-overlay .chat-message p { margin-top: 2px; line-height: 1.35; }
+.stream-overlay.compact .chat-message { padding: 4px 0; }
+.stream-overlay.compact .chat-message.featured { padding: 4px 6px; margin: 2px -6px; }
+.stream-overlay .sub-detail { display: inline; margin-top: 0; }
+.stream-overlay .pinned-message { padding: 5px 7px; font-size: 10px; background: color-mix(in oklch, var(--primary) 12%, transparent); overflow-wrap: anywhere; }
+.preview-stage { padding: 84px 40px 50px; overflow: hidden; }
+.reaction-tests { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.reaction-tests button { font-size: 11px; height: 30px; }
+.alert-connection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.alert-error { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--primary); font-size: 11px; margin: 8px 0; }
+.reaction-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 80; }
+.reaction-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.reaction-scene { position: absolute; top: 39%; left: -18px; right: -18px; min-height: 120px; display: flex; align-items: center; justify-content: center; gap: 13px; border: 1px solid var(--primary); background: var(--effect-surface); box-shadow: var(--reaction-glow); border-radius: 6px; padding: 14px; animation: reaction-arrival 6s both; }
+.reaction-emblem { color: var(--gold); filter: drop-shadow(var(--reaction-glow)); flex-shrink: 0; animation: emblem-pop .7s both; }
+.reaction-copy { min-width: 0; }
+.reaction-copy > span { display: block; font-size: 10px; font-weight: 700; color: var(--gold); }
+.reaction-copy > strong { display: block; font-family: var(--font-display); font-size: 30px; line-height: 1.2; overflow-wrap: anywhere; }
+.reaction-copy > small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted-foreground); margin-top: 4px; }
+.reaction-gg .reaction-copy > strong { font-size: 52px; text-shadow: var(--neon-glow); }
+.confetti-horn { position: absolute; left: -24px; bottom: -24px; color: var(--gold); transform: rotate(-20deg); animation: horn-blast .8s ease-in-out 3; }
+.bits-shower, .raid-fleet { position: absolute; inset: 0; }
+.bits-shower > svg { position: absolute; color: var(--violet); top: -65px; left: calc(8% + var(--particle-index) * 7%); width: 24px; filter: drop-shadow(var(--reaction-glow)); animation: bits-fall 2s calc(var(--particle-index) * .12s) infinite both; }
+.raid-fleet > svg { position: absolute; color: var(--mod); left: calc(var(--particle-index) * 23%); bottom: -60px; width: 28px; animation: raid-launch 2.5s calc(var(--particle-index) * .2s) infinite both; }
+.reaction-hype { top: -71px; left: -20px; right: -20px; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; animation: train-arrival 8.5s both; }
+.hype-train { width: 100%; }
+.train-announcement { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; font-size: 10px; color: var(--gold); text-shadow: var(--neon-glow); }
+.train-announcement span, .train-announcement small { font-size: 9px; color: var(--foreground); }
+.train-track { display: flex; justify-content: center; align-items: flex-end; gap: 8px; height: 47px; border-bottom: 2px solid var(--primary); }
+.locomotive, .train-wagon { position: relative; background: var(--effect-surface); color: var(--gold); border: 1px solid var(--primary); border-radius: 5px 5px 0 0; box-shadow: var(--neon-glow); margin-bottom: 5px; }
+.locomotive { width: 69px; height: 37px; display: flex; align-items: center; gap: 3px; justify-content: center; }
+.locomotive span { font-family: var(--font-display); font-size: 16px; }
+.train-wagon { width: 56px; height: 31px; }
+.train-wagon::before { content: ''; position: absolute; right: 100%; bottom: 3px; height: 2px; width: 9px; background: var(--primary); }
+.wagon-cargo { display: grid; place-items: center; position: absolute; inset: -8px 0 0; animation: wagon-bounce .7s calc(var(--wagon-index) * .12s) infinite alternate; }
+.wagon-cargo svg { width: 22px; color: var(--violet); }
+.train-wagon:nth-child(3) .wagon-cargo svg { color: var(--gold); }
+.train-wagon:nth-child(4) .wagon-cargo svg { color: var(--primary); }
+.locomotive > i, .train-wagon > i { position: absolute; bottom: -6px; width: 11px; height: 11px; border: 2px dashed var(--gold); background: var(--overlay-bg); border-radius: 50%; animation: wheel-spin .65s linear infinite; }
+.locomotive > i:first-of-type, .train-wagon > i:first-of-type { left: 7px; }
+.locomotive > i:last-of-type, .train-wagon > i:last-of-type { right: 7px; }
+.hype-meter { height: 3px; margin: 4px 20px; background: var(--border); }
+.hype-meter i { display: block; height: 100%; background: var(--gold); box-shadow: var(--neon-glow); }
+.no-motion * { animation: none !important; }
+@keyframes reaction-arrival { 0% { opacity: 0; transform: scale(.65) rotate(-4deg); } 9%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
+@keyframes emblem-pop { from { transform: scale(.3) rotate(-40deg); } to { transform: none; } }
+@keyframes horn-blast { 50% { transform: rotate(-35deg) scale(1.2); } }
+@keyframes bits-fall { from { transform: translateY(-30px) rotate(0); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(260px) rotate(220deg); opacity: 0; } }
+@keyframes raid-launch { from { transform: translateY(70px) rotate(-30deg); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-210px) rotate(-30deg); opacity: 0; } }
+@keyframes train-arrival { 0% { transform: translateX(-140%); opacity: 0; } 12%, 85% { transform: none; opacity: 1; } 100% { transform: translateX(140%); opacity: 0; } }
+@keyframes wagon-bounce { to { transform: translateY(-6px) rotate(7deg); } }
+@keyframes wheel-spin { to { transform: rotate(360deg); } }
+.page-heading { margin-bottom: 17px; }
+.stats-row { margin-bottom: 18px; }
+.stat-card { padding-block: 10px; }
+.topbar { height: 58px; }
+.main-content { padding-top: 20px; }
+.settings-section { padding-block: 14px; }
+.settings-title { margin-bottom: 10px; }
+.module-row { padding-block: 6px; }
+@media (max-width: 850px) { .preview-stage { padding: 82px 22px 40px; } }
+@media (max-width: 680px) { .preview-stage { padding: 82px 22px 40px; } .reaction-scene { left: -12px; right: -12px; } .overlay-page { padding: 90px 26px; } }
+@media (prefers-reduced-motion: reduce) { .reaction-layer * { animation: none !important; } }

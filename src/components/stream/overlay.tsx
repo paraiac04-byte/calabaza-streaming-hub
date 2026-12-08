@@ -19,10 +19,14 @@ import {
   progress,
   canShowAlert,
   visibleMessages,
+  chatReaction,
+  type StreamReaction,
   type Settings,
   type Message,
 } from "@/lib/stream/model";
 import { useChat } from "@/lib/stream/use-chat";
+import { useOverlayEvents } from "@/lib/stream/use-events";
+import { ReactionLayer } from "./reaction-layer";
 const roles = {
   vip: { icon: Diamond, label: "VIP" },
   sub: { icon: Star, label: "SUB" },
@@ -35,11 +39,15 @@ export function Overlay({
   preview = false,
   paused = false,
   onPin,
+  overlayId,
+  incomingEvents = [],
 }: {
   settings: Settings;
   preview?: boolean;
   paused?: boolean;
   onPin?: (message: Message) => void;
+  overlayId?: string;
+  incomingEvents?: StreamReaction[];
 }) {
   const [donor, setDonor] = useState(0);
   const [reminder, setReminder] = useState(false);
@@ -47,7 +55,42 @@ export function Overlay({
   const chatList = useRef<HTMLDivElement>(null);
   const lastAlert = useRef(0);
   const seenUsers = useRef(new Set<string>());
+  const seenReactions = useRef(new Set<string>());
+  const lastGG = useRef(0);
+  const [queue, setQueue] = useState<StreamReaction[]>([]);
+  const [reaction, setReaction] = useState<StreamReaction | null>(null);
+  const publicEvents = useOverlayEvents(preview ? undefined : overlayId);
   const { messages, status } = useChat(s.channel, s.twitch);
+  useEffect(() => {
+    if (!s.reactions) { setQueue([]); setReaction(null); return; }
+    const last = messages.at(-1);
+    const fromChat = s.twitch && last ? chatReaction(last) : null;
+    const candidates = [...incomingEvents, ...publicEvents, ...(fromChat && (fromChat.kind !== "bits" || !overlayId) ? [fromChat] : [])];
+    const next: StreamReaction[] = [];
+    for (const event of candidates) {
+      if (seenReactions.current.has(event.id)) continue;
+      seenReactions.current.add(event.id);
+      if (event.kind === "gg" && !event.test) {
+        if (Date.now() - lastGG.current < 3000) continue;
+        lastGG.current = Date.now();
+      }
+      next.push(event);
+    }
+    if (seenReactions.current.size > 500) seenReactions.current = new Set([...seenReactions.current].slice(-100));
+    if (next.length) setQueue(previous => [...previous, ...next].slice(-20));
+  }, [messages, s.twitch, s.reactions, incomingEvents, publicEvents, overlayId]);
+  useEffect(() => {
+    if (reaction || !queue.length) return;
+    const next = queue[0];
+    if (!next) return;
+    setReaction(next);
+    setQueue(previous => previous.slice(1));
+  }, [queue, reaction]);
+  useEffect(() => {
+    if (!reaction) return;
+    const timer = setTimeout(() => setReaction(null), reaction.kind === "hype" ? 8500 : 6000);
+    return () => clearTimeout(timer);
+  }, [reaction]);
   useEffect(() => {
     if (chatList.current) chatList.current.scrollTop = chatList.current.scrollHeight;
   }, [messages, s.maxMessages, s.density]);
@@ -99,6 +142,7 @@ export function Overlay({
       className={`stream-overlay ${preview ? "is-preview" : ""} ${s.density} ${s.animations ? "animated" : ""} ${s.color}`}
       style={vars}
     >
+      <ReactionLayer reaction={reaction} animate={s.animations} />
       <header className="overlay-brand">
         <img src={emblem.url} alt="Emblema del canal" />
         <div>

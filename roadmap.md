@@ -6,7 +6,7 @@
 - [x] Verificar guardado con cuenta temporal, reglas y tamaños de pantalla.
 - [x] Mantener donaciones en demo: el streamer todavía no utiliza un servicio; la conexión de eventos reales queda fuera de esta primera versión.
 - [x] Corregir únicamente el acceso público a todos los overlays y verificar que OBS sigue funcionando.
-- [ ] Reducir el formato, aumentar transparencia y luces neón, y añadir controles manuales de metas y preguntas.
-- [ ] Crear reacciones GG, bits, suscripciones, seguidores, raid y tren del hype con pruebas separadas de eventos reales.
-- [ ] Conectar Twitch autorizado y retransmitir eventos a OBS sin exponer credenciales.
-- [ ] Verificar reglas, guardado y animaciones en escritorio y móvil.
+- [x] Reducir el formato, aumentar transparencia y luces neón, y añadir controles manuales de metas y preguntas.
+- [x] Crear reacciones GG, bits, suscripciones, seguidores, raid y tren del hype con pruebas separadas de eventos reales.
+- [ ] Conectar Twitch autorizado: preparado y probado con alertas de prueba; falta que el streamer autorice su cuenta en Twitch.
+- [x] Verificar reglas, guardado y animaciones en escritorio y móvil.

@@ -14,6 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_user_connections: {
+        Row: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connection_key_ciphertext?: string
+          connector_id?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       overlays: {
         Row: {
           id: string
@@ -55,11 +83,57 @@ export type Database = {
         }
         Relationships: []
       }
+      stream_events: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          level: number
+          name: string
+          overlay_id: string
+          progress: number
+          test: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          created_at?: string
+          id: string
+          kind: string
+          level?: number
+          name: string
+          overlay_id: string
+          progress?: number
+          test?: boolean
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          level?: number
+          name?: string
+          overlay_id?: string
+          progress?: number
+          test?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stream_events_overlay_id_fkey"
+            columns: ["overlay_id"]
+            isOneToOne: false
+            referencedRelation: "overlays"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      read_overlay_events: { Args: { overlay_id: string }; Returns: Json }
       read_overlay_presentation: { Args: { overlay_id: string }; Returns: Json }
     }
     Enums: {

@@ -35,3 +35,6 @@ use the editor.
 - Refresh public OBS presentation through the scoped RPC while its tab is open; owner controls keep owner-authorized row-change subscriptions.
 - Read public Twitch chat anonymously over IRC WebSocket; never issue PRIVMSG or automate chat publishing.
 - Keep parsing, normalization and participation rules in the stream model module so concrete behavior can be unit tested.
+- Receive authorized Twitch EventSub over WebSocket in the owner's open panel and relay allowlisted presentation events through owner-scoped writes and an exact-overlay recent-events RPC; OBS must never receive connector credentials.
+- Store per-user Twitch connection handles encrypted server-side and exchange OAuth codes only in authenticated server handlers; keep consent in a same-origin-validated popup.
+- Keep outward reaction effects outside the compact panel and use a separate transparent OBS canvas margin so animations do not increase panel dimensions.

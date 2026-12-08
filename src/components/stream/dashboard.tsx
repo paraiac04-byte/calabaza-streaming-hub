@@ -32,8 +32,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import emblem from "@/assets/stream-emblem.asset.json";
-import { defaults, normalizeSettings, type Settings } from "@/lib/stream/model";
+import { defaults, normalizeSettings, type Settings, type ReactionKind } from "@/lib/stream/model";
 import { useSettings } from "@/lib/stream/use-settings";
+import { useTwitchEvents } from "@/lib/stream/use-events";
 import { Overlay } from "./overlay";
 type Tab =
   | "Panel general"
@@ -109,11 +110,15 @@ export function Dashboard() {
     loading,
     save,
   } = useSettings();
+  const alerts = useTwitchEvents(userId, overlayId);
   const [tab, setTab] = useState<Tab>("Panel general");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
+  function testReaction(kind: ReactionKind) {
+    void alerts.publish({ id: crypto.randomUUID(), kind, name: "Calabaza Crew", amount: kind === "bits" ? 500 : kind === "raid" ? 128 : kind === "sub" ? 5 : 0, level: 3, progress: 72, test: true });
+  }
   function update<K extends keyof Settings>(key: K, value: Settings[K]) {
     setSettings((prev) =>
       normalizeSettings({
@@ -263,7 +268,7 @@ export function Dashboard() {
           <div className="page-heading">
             <div>
               <div className="eyebrow">TU DIRECTO. TU COMUNIDAD.</div>
-              <h1>{tab === "Panel general" ? "Todo listo para tu próximo directo" : tab}</h1>
+              <h1>{tab === "Panel general" ? "yosoyelcalabaza · En directo" : tab}</h1>
               <p className="page-subtitle">
                 {tab === "Panel general"
                   ? "Un chat con vida. Una comunidad que se siente en casa."
@@ -347,6 +352,8 @@ export function Dashboard() {
                   settings={s}
                   preview
                   paused={paused}
+                  overlayId={overlayId}
+                  incomingEvents={alerts.events}
                   onPin={(m) => update("pinned", `${m.name}: ${m.text}`)}
                 />
               </div>
@@ -372,6 +379,9 @@ export function Dashboard() {
                     <ArrowUpRight />
                   </Button>
                 </div>
+              </div>
+              <div className="reaction-tests" aria-label="Pruebas de alertas">
+                {([['gg','Confeti GG'],['bits','Bits'],['hype','Tren del hype'],['raid','Raid'],['sub','Suscripción'],['follow','Seguidor']] as const).map(([kind,label]) => <Button key={kind} variant="outline" size="sm" title={`Probar ${label}`} onClick={() => testReaction(kind)}>{kind === 'gg' ? <Sparkles/> : kind === 'hype' ? <Flame/> : kind === 'bits' ? <Trophy/> : kind === 'raid' ? <Users/> : kind === 'sub' ? <Target/> : <Bell/>}{label}</Button>)}
               </div>
               <p className="preview-caption">
                 <Shield size={12} />
@@ -420,6 +430,7 @@ export function Dashboard() {
               )}
               {show("Comunidad") && (
                 <Section title="Pregunta del directo" icon={<Sparkles />}>
+                  <div className="toggle-row"><span>Mostrar pregunta</span><Toggle checked={s.question} label="Mostrar pregunta" onChange={() => update("question", !s.question)}/></div>
                   <div className="field">
                     <label htmlFor="question">¿De qué hablamos hoy?</label>
                     <textarea
@@ -433,6 +444,7 @@ export function Dashboard() {
               )}
               {show("Comunidad") && (
                 <Section title="Meta de comunidad" icon={<Target />} tag="ACTUALIZACIÓN MANUAL">
+                  <div className="toggle-row"><span>Mostrar meta</span><Toggle checked={s.goal} label="Mostrar meta" onChange={() => update("goal", !s.goal)}/></div>
                   <div className="field">
                     <label htmlFor="goal-title">Nombre del objetivo</label>
                     <input
@@ -539,6 +551,13 @@ export function Dashboard() {
                   ))}
                 </Section>
               )}
+              {show("Integraciones", "Comunidad") && <Section title="Alertas y reacciones" icon={<Bell/>}>
+                <div className="toggle-row"><span>Reacciones del overlay</span><Toggle checked={s.reactions} label="Reacciones del overlay" onChange={() => update("reactions", !s.reactions)}/></div>
+                <div className="alert-connection"><span className="status-pill"><i className={alerts.status === 'Alertas en vivo' ? 'live-dot' : 'demo-dot'}/>{alerts.status}</span><Button variant="outline" size="sm" disabled={alerts.busy || !userId} onClick={() => void alerts.connect()}><Radio/>{alerts.busy ? 'Autorizando…' : alerts.authorized ? 'Volver a autorizar Twitch' : 'Autorizar Twitch'}</Button></div>
+                {alerts.authorized && <Button variant="ghost" size="sm" onClick={alerts.toggleRunning}>{alerts.running ? <Pause/> : <Play/>}{alerts.running ? 'Detener alertas' : 'Activar alertas'}</Button>}
+                {alerts.error && <p className="alert-error" role="alert">{alerts.error}</p>}
+                <p className="field-help">Mantén este panel abierto para recibir bits, suscripciones, seguidores, raids y trenes del hype en OBS. Las pruebas llevan la etiqueta PRUEBA. Donaciones externas sin conectar.</p>
+              </Section>}
               {tab === "Chat en directo" && (
                 <>
                   <Section title="Presentación del chat" icon={<MessageSquare />}>
@@ -733,9 +752,9 @@ export function Dashboard() {
                       ))}
                     </div>
                     <div className="toggle-row">
-                      <span className="text-xs">Animaciones discretas</span>
+                      <span className="text-xs">Animaciones y efectos neón</span>
                       <Toggle
-                        label="Animaciones discretas"
+                        label="Animaciones y efectos neón"
                         checked={s.animations}
                         onChange={() => update("animations", !s.animations)}
                       />
@@ -757,12 +776,10 @@ export function Dashboard() {
                     </span>
                   </div>
                   <div className="connection-box">
-                    <h3>Donaciones y alertas</h3>
+                    <h3>Donaciones externas</h3>
                     <p>
-                      Sin fuente conectada. Para StreamElements o Streamlabs hace falta autorizar tu
-                      cuenta y recibir eventos verificados. Suscripciones nuevas y seguidores
-                      requieren autorización de Twitch y sus permisos correspondientes. Los ejemplos
-                      actuales son demo.
+                      Sin fuente conectada de StreamElements o Streamlabs. El ranking sigue siendo demo;
+                      los bits, suscripciones, seguidores, raids y trenes del hype usan la autorización de Twitch de arriba.
                     </p>
                     <span className="status-pill">
                       <i className="demo-dot" />

@@ -1,0 +1,15 @@
+CREATE TABLE public.app_user_connections (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, connector_id text NOT NULL, connection_key_ciphertext text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(user_id, connector_id));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.app_user_connections TO service_role;
+ALTER TABLE public.app_user_connections ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.stream_events (id text PRIMARY KEY, overlay_id uuid NOT NULL REFERENCES public.overlays(id) ON DELETE CASCADE, kind text NOT NULL CHECK(kind IN ('gg','bits','raid','hype','sub','follow')), name text NOT NULL CHECK(length(name) <= 80), amount integer NOT NULL DEFAULT 0 CHECK(amount >= 0), level integer NOT NULL DEFAULT 1 CHECK(level >= 1), progress integer NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100), test boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, DELETE ON public.stream_events TO authenticated;
+GRANT ALL ON public.stream_events TO service_role;
+ALTER TABLE public.stream_events ENABLE ROW LEVEL SECURITY;
+CREATE POLICY stream_events_owner_read ON public.stream_events FOR SELECT TO authenticated USING(EXISTS(SELECT 1 FROM public.overlays o WHERE o.id=overlay_id AND o.owner_id=(SELECT auth.uid())));
+CREATE POLICY stream_events_owner_insert ON public.stream_events FOR INSERT TO authenticated WITH CHECK(EXISTS(SELECT 1 FROM public.overlays o WHERE o.id=overlay_id AND o.owner_id=(SELECT auth.uid())));
+CREATE POLICY stream_events_owner_delete ON public.stream_events FOR DELETE TO authenticated USING(EXISTS(SELECT 1 FROM public.overlays o WHERE o.id=overlay_id AND o.owner_id=(SELECT auth.uid())));
+CREATE INDEX stream_events_overlay_recent ON public.stream_events(overlay_id, created_at DESC);
+CREATE FUNCTION public.read_overlay_events(overlay_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb) FROM (SELECT id, kind, name, amount, level, progress, test, created_at FROM public.stream_events WHERE stream_events.overlay_id=$1 AND created_at > now()-interval '45 seconds' ORDER BY created_at DESC LIMIT 30) e; $$;
+REVOKE ALL ON FUNCTION public.read_overlay_events(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.read_overlay_events(uuid) TO anon, authenticated, service_role;
+CREATE OR REPLACE FUNCTION public.read_overlay_presentation(overlay_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT (SELECT coalesce(jsonb_object_agg(e.key,e.value),'{}'::jsonb) FROM jsonb_each(o.settings) e WHERE e.key=ANY(ARRAY['channel','width','height','opacity','density','animations','chat','donors','question','goal','community','welcome','reminders','questionText','goalText','goalCurrent','goalTarget','goalManual','donorPaused','period','rotation','showAmounts','hideCommands','maxMessages','featured','badge','welcomeText','reminderText','reminderMinutes','alertSeconds','pinned','twitch','color','layoutVersion','reactions'])) FROM public.overlays o WHERE o.id=overlay_id LIMIT 1; $$;
