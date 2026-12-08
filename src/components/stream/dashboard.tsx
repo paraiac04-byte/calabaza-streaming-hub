@@ -359,7 +359,7 @@ export function Dashboard() {
               </div>
               <div className="preview-tools">
                 <span>
-                  {s.width} × {s.height} px <span> · Vertical</span>
+                  {s.width} × {s.height} px <span> · OBS: {s.width + 144} × {s.height + 180} px</span>
                 </span>
                 <div>
                   <Button

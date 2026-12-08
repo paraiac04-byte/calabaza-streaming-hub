@@ -1416,5 +1416,5 @@ h1 {
 .settings-title { margin-bottom: 10px; }
 .module-row { padding-block: 6px; }
 @media (max-width: 850px) { .preview-stage { padding: 82px 22px 40px; } }
-@media (max-width: 680px) { .preview-stage { padding: 82px 22px 40px; } .reaction-scene { left: -12px; right: -12px; } .overlay-page { padding: 90px 26px; } }
+@media (max-width: 680px) { .preview-stage { padding: 82px 22px 40px; } .reaction-scene { left: -12px; right: -12px; } }
 @media (prefers-reduced-motion: reduce) { .reaction-layer * { animation: none !important; } }

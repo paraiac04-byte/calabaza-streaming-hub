@@ -12,7 +12,17 @@ export function ReactionLayer({ reaction, animate }: { reaction: StreamReaction 
       const rect = root.current.getBoundingClientRect();
       const origin = { x: (rect.left + 12) / window.innerWidth, y: (rect.top + rect.height * .55) / window.innerHeight };
       const styles = getComputedStyle(root.current);
-      const colors = ['--primary', '--gold', '--mod', '--violet', '--foreground'].map(token => styles.getPropertyValue(token).trim());
+      // canvas-confetti expects hex colors; resolve semantic OKLCH tokens through the browser's color engine.
+      const swatch = document.createElement('canvas');
+      swatch.width = 1; swatch.height = 1;
+      const colorContext = swatch.getContext('2d', { willReadFrequently: true });
+      if (!colorContext) return;
+      const colors = ['--primary', '--gold', '--mod', '--violet', '--foreground'].map(token => {
+        colorContext.clearRect(0, 0, 1, 1);
+        colorContext.fillStyle = styles.getPropertyValue(token).trim();
+        colorContext.fillRect(0, 0, 1, 1);
+        return '#' + Array.from(colorContext.getImageData(0, 0, 1, 1).data).slice(0, 3).map(value => value.toString(16).padStart(2, '0')).join('');
+      });
       const canvas = document.createElement('canvas');
       canvas.className = 'reaction-canvas'; document.body.appendChild(canvas);
       const fire = confetti.create(canvas, { resize: true, useWorker: true });
