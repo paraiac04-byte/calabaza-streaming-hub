@@ -1807,11 +1807,11 @@ input:focus, textarea:focus, select:focus {
 .stream-overlay {
   --reaction-glow: 0 0 18px color-mix(in oklch, var(--primary) 36%, transparent), 0 0 42px color-mix(in oklch, var(--primary) 15%, transparent);
   border-radius: 14px;
-  overflow: hidden;
+  overflow: visible;
   isolation: isolate;
 }
 .stream-overlay.is-preview {
-  overflow: hidden;
+  overflow: visible;
 }
 .overlay-brand {
   position: relative;
