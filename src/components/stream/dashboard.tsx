@@ -413,7 +413,7 @@ export function Dashboard() {
               </div>
               <div className="preview-tools">
                 <span>
-                  {s.width} × {s.height} px <span> · OBS: {s.width + 144} × {s.height + 180} px</span>
+                  {previewLayout === "vertical" ? "380 × 760 px" : "680 × 430 px"} <span> · {previewBrand ? "Con banner" : "Sin banner"}</span>
                 </span>
                 <div>
                   <Button
