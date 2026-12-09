@@ -1502,3 +1502,11 @@ h1 {
 .announce-banner{border:1px solid color-mix(in oklab,var(--primary) 55%,transparent);border-left:4px solid var(--primary);border-radius:10px;padding:.55rem .8rem;background:oklch(0 0 0 / .45);font-weight:700;font-size:.85rem;box-shadow:0 0 14px color-mix(in oklab,var(--primary) 25%,transparent)}
 .announce-banner p{margin:0;animation:announce-in .5s}
 @keyframes announce-in{from{opacity:0;transform:translateX(-10px)}}
+
+.stream-overlay{font-size:var(--overlay-font,13px)}
+.stream-overlay.custom-frame{--border:var(--frame);border-top-color:var(--frame)}
+.stream-overlay.custom-frame section,.stream-overlay.custom-frame header,.stream-overlay.custom-frame footer,.stream-overlay.custom-frame .highlight-card{border-color:var(--frame)!important}
+@property --led-a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.chat-message.led{position:relative;border-radius:8px;padding-left:10px;padding-right:10px}
+.chat-message.led::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:conic-gradient(from var(--led-a),transparent 0 55%,var(--led) 85%,#fff 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:led-spin 2.8s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px var(--led))}
+@keyframes led-spin{to{--led-a:360deg}}

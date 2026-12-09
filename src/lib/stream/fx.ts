@@ -1,5 +1,6 @@
 import confetti from "canvas-confetti";
 export const FX = [["none","Ninguno"],["confetti","Serpentinas"],["fireworks","Fuegos artificiales"],["coins","Lluvia de gemas"],["rain","Lluvia"],["burst","Explosión"],["shake","Temblor"],["flash","Destello"]] as const;
+export const SOUND_LABELS = [["none","Ninguno"],["fanfare","Fanfarria"],["coin","Moneda"],["pop","Pop"],["horn","Cuerno"],["laser","Láser"],["tada","Tadá"]] as const;
 export const SOUNDS = ["none","fanfare","coin","pop","horn","laser","tada"] as const;
 type Note = [number, number, number, OscillatorType?];
 const S: Record<string, Note[]> = {
@@ -15,7 +16,7 @@ export function playSound(name: string, volume = 60) {
   if (!name || name === "none" || typeof window === "undefined") return;
   const v = Math.max(0, Math.min(100, volume)) / 100;
   try {
-    if (/^(https?:|\/)/.test(name)) { const a = new Audio(name); a.volume = v; void a.play(); return; }
+    if (/^(https?:|data:|\/)/.test(name)) { const a = new Audio(name); a.volume = v; void a.play(); return; }
     ac = ac ?? new AudioContext();
     const t = ac.currentTime;
     for (const [f, start, dur, type] of S[name] ?? []) {
@@ -42,9 +43,9 @@ function particles(kind: "rain" | "burst", img?: string) {
 }
 export function runEffect(name: string, o: { from?: DOMRect | undefined; img?: string | undefined } = {}) {
   if (!name || name === "none" || typeof window === "undefined") return;
-  const r = o.from, y = r ? (r.top + r.height * .5) / innerHeight : .6;
+  const r = o.from, y = r ? Math.min(.95, (r.top + r.height * .8) / innerHeight) : .9;
   const l = { x: r ? r.left / innerWidth : .1, y }, rt = { x: r ? r.right / innerWidth : .9, y };
-  if (name === "confetti") { void confetti({ particleCount: 120, angle: 60, spread: 80, startVelocity: 45, origin: l }); void confetti({ particleCount: 120, angle: 120, spread: 80, startVelocity: 45, origin: rt }); }
+  if (name === "confetti") { const c = { gravity: .9, scalar: 1.5, ticks: 280, spread: 70, startVelocity: 40, particleCount: 110 }; void confetti({ ...c, angle: 65, origin: l }); void confetti({ ...c, angle: 115, origin: rt }); }
   if (name === "coins") { const shapes = ["🪙","💎","💰"].map(text => confetti.shapeFromText({ text, scalar: 3 })); void confetti({ particleCount: 60, spread: 120, startVelocity: 35, gravity: 1.1, scalar: 3, shapes, origin: { x: ((r?.left ?? 0) + (r?.width ?? innerWidth) / 2) / innerWidth, y: r ? r.top / innerHeight : .2 } }); }
   if (name === "fireworks") for (let i = 0; i < 6; i++) setTimeout(() => void confetti({ particleCount: 80, spread: 360, startVelocity: 28, gravity: .6, ticks: 90, origin: { x: .15 + Math.random() * .7, y: .1 + Math.random() * .4 } }), i * 350);
   if (name === "rain" || name === "burst") particles(name, o.img);

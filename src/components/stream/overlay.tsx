@@ -169,6 +169,9 @@ export function Overlay({
       runEffect(slot.fx, { from: chatList.current?.getBoundingClientRect(), img: id ? emoteUrl(id) : undefined });
     });
   }, [messages]);
+  const keys = [s.donors && highlights.length > 0 && "d", s.goal && "g", s.question && "q", s.announceOn && notes.length > 0 && "a"].filter(Boolean);
+  const only = s.rotatePanels && keys.length > 1 ? keys[donor % keys.length] : null;
+  const showP = (k: string) => !only || only === k;
   const hIndex = highlights.length ? donor % highlights.length : 0;
   const h = highlights[hIndex];
   const list = visibleMessages(messages, s);
@@ -176,11 +179,13 @@ export function Overlay({
     "--overlay-width": `${s.width}px`,
     "--overlay-height": `${s.height}px`,
     "--overlay-opacity": `${s.opacity}%`,
+    "--overlay-font": `${s.fontSize}px`,
+    "--frame": s.frameMode === "none" ? "transparent" : s.frameColor,
     "--goal-progress": `${progress(s.goalCurrent, s.goalTarget)}%`,
   } as CSSProperties;
   return (
     <div
-      className={`stream-overlay ${preview ? "is-preview" : ""} ${s.density} ${s.animations ? "animated" : ""} ${s.color}`}
+      className={`stream-overlay ${s.frameMode !== "default" ? "custom-frame" : ""} ${preview ? "is-preview" : ""} ${s.density} ${s.animations ? "animated" : ""} ${s.color}`}
       style={vars}
     >
       <ReactionLayer reaction={reaction} animate={s.animations} />
@@ -194,8 +199,8 @@ export function Overlay({
         <Flame size={20} />
       </header>
       <div className="overlay-side">
-      {s.announceOn && notes.length > 0 && <section className="announce-banner" aria-live="polite"><p key={ann % notes.length}>{notes[ann % notes.length]}</p></section>}
-      {s.donors && h && (
+      {s.announceOn && notes.length > 0 && showP("a") && <section className="announce-banner" aria-live="polite"><p key={ann % notes.length}>{notes[ann % notes.length]}</p></section>}
+      {s.donors && h && showP("d") && (
         <section className="highlight-banner" aria-live="polite">
           <div className="overline">
             <Trophy size={15} /> DESTACADOS DEL MES {!overlayId && <span className="demo-mini">DEMO</span>}
@@ -219,7 +224,7 @@ export function Overlay({
           </div>
         </section>
       )}
-      {s.goal && (
+      {s.goal && showP("g") && (
         <section className="overlay-goal">
           <div>
             <span>
@@ -240,7 +245,7 @@ export function Overlay({
           </footer>
         </section>
       )}
-      {s.question && (
+      {s.question && showP("q") && (
         <section className="overlay-question">
           <div className="overline">
             <Sparkles size={13} /> LA PREGUNTA DEL DIRECTO
@@ -279,6 +284,7 @@ export function Overlay({
             {list.map((m) => {
               const r = roles[m.role];
               const Icon = r.icon;
+              const led = !s.ledOn ? null : m.role === "mod" ? s.ledMod : m.role === "vip" ? s.ledVip : m.role === "streamer" ? s.ledStreamer : m.role === "sub" || m.subscriber ? s.ledSub : null;
               const special = s.featured
                 .split(",")
                 .map((n) => n.trim().toLowerCase())
@@ -286,7 +292,8 @@ export function Overlay({
               return (
                 <article
                   key={m.id}
-                  className={`chat-message role-${m.role} ${special ? "featured" : ""} ${m.role === "vip" || m.role === "sub" || m.subscriber ? "neon-ring" : ""}`}
+                  style={led ? ({ "--led": led } as CSSProperties) : undefined}
+                  className={`${led ? "led " : ""}chat-message role-${m.role} ${special ? "featured" : ""} ${m.role === "vip" || m.role === "sub" || m.subscriber ? "neon-ring" : ""}`}
                 >
                   <div className="message-author">
                     {m.role !== "viewer" && <Icon size={13} />}

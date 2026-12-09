@@ -1,5 +1,5 @@
-import { FX, SOUNDS, playSound, runEffect } from "@/lib/stream/fx";
-import { useState, type ReactNode } from "react";
+import { FX, SOUNDS, SOUND_LABELS, playSound, runEffect } from "@/lib/stream/fx";
+import { useState, type ReactNode, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -99,6 +99,17 @@ function Section({
     </section>
   );
 }
+function SoundPicker({ value, onChange, volume }: { value: string; onChange: (v: string) => void; volume: number }) {
+  const preset = (SOUNDS as readonly string[]).includes(value) ? value : "custom";
+  return <div className="sound-picker">
+    <select value={preset} onChange={e => onChange(e.target.value === "custom" ? "https://" : e.target.value)}>{SOUND_LABELS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}<option value="custom">Propio (URL o archivo)…</option></select>
+    {preset === "custom" && <>
+      <input placeholder="https://…/sonido.mp3" value={value.startsWith("data:") ? "(archivo subido)" : value} onChange={e => onChange(e.target.value)}/>
+      <input type="file" accept="audio/*" onChange={e => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 400000) { alert("Máximo 400 KB: usa un clip corto."); return; } const r = new FileReader(); r.onload = () => onChange(String(r.result)); r.readAsDataURL(f); }}/>
+    </>}
+    <Button variant="ghost" size="sm" onClick={() => playSound(value, volume)}>▶</Button>
+  </div>;
+}
 export function Dashboard() {
   const {
     settings: s,
@@ -120,6 +131,12 @@ export function Dashboard() {
   function testReaction(kind: ReactionKind) {
     void alerts.publish({ id: crypto.randomUUID(), kind, name: "Calabaza Crew", amount: kind === "bits" ? 500 : kind === "raid" ? 128 : kind === "sub" ? 5 : 0, level: 3, progress: 72, test: true });
   }
+  const dirty = useRef(false);
+  useEffect(() => {
+    if (!dirty.current || loading || !overlayId) return;
+    const timer = setTimeout(() => { dirty.current = false; void persist(); }, 1500);
+    return () => clearTimeout(timer);
+  }, [s]);
   function update<K extends keyof Settings>(key: K, value: Settings[K]) {
     setSettings((prev) =>
       normalizeSettings({
@@ -128,6 +145,7 @@ export function Dashboard() {
         ...(key === "goalCurrent" || key === "goalTarget" ? { goalManual: true } : {}),
       }),
     );
+    dirty.current = true;
     setNotice("");
   }
   async function persist() {
@@ -547,22 +565,28 @@ export function Dashboard() {
                 {alerts.error && <p className="alert-error" role="alert">{alerts.error}</p>}
                 <p className="field-help">Mantén este panel abierto para recibir bits, suscripciones, seguidores, raids y trenes del hype en OBS. Las pruebas llevan la etiqueta PRUEBA. Donaciones externas sin conectar.</p>
               </Section>}
+              {show("Integraciones", "Comunidad") && <Section title="Apariencia avanzada" icon={<Bell/>}>
+                <div className="field"><label>Tamaño de fuente ({s.fontSize}px)</label><input type="range" min="9" max="28" value={s.fontSize} onChange={e => update("fontSize", Number(e.target.value))}/></div>
+                <div className="field"><label>Marcos</label><select value={s.frameMode} onChange={e => update("frameMode", e.target.value as Settings["frameMode"])}><option value="default">Predeterminado</option><option value="color">Color a elegir</option><option value="none">Transparente</option></select>{s.frameMode === "color" && <input type="color" value={s.frameColor} onChange={e => update("frameColor", e.target.value)}/>}</div>
+                <div className="toggle-row"><span>Paneles rotativos (destacados, meta, pregunta, anuncios)</span><Toggle checked={s.rotatePanels} label="Paneles rotativos" onChange={() => update("rotatePanels", !s.rotatePanels)}/></div>
+                <div className="toggle-row"><span>Luz LED en mensajes</span><Toggle checked={s.ledOn} label="Luz LED" onChange={() => update("ledOn", !s.ledOn)}/></div>
+                {([["ledSub", "Sub"], ["ledVip", "VIP"], ["ledMod", "Mod"], ["ledStreamer", "Streamer"]] as const).map(([k, n]) => <div className="field" key={k}><label>Color LED {n}</label><input type="color" value={s[k]} onChange={e => update(k, e.target.value)}/></div>)}
+              </Section>}
               {show("Integraciones", "Comunidad") && <Section title="Sonidos, efectos y emotes" icon={<Bell/>}>
                 <div className="toggle-row"><span>Sonidos y efectos</span><Toggle checked={s.sounds} label="Sonidos y efectos" onChange={() => update("sounds", !s.sounds)}/></div>
                 <div className="field"><label>Volumen ({s.soundVolume}%)</label><input type="range" min="0" max="100" value={s.soundVolume} onChange={e => update("soundVolume", Number(e.target.value))}/></div>
                 <div className="field"><label>Pausa entre emotes (s)</label><input type="number" min="0" max="60" value={s.emoteCooldown} onChange={e => update("emoteCooldown", Number(e.target.value))}/></div>
                 {(["gg","bits","sub","follow","raid","hype"] as const).map(k => <div className="field" key={k}><label>{k}</label>
                   <select value={s.reactionFx[k]?.fx} onChange={e => update("reactionFx", { ...s.reactionFx, [k]: { ...s.reactionFx[k]!, fx: e.target.value } })}>{FX.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-                  <input list="sound-list" value={s.reactionFx[k]?.sound} onChange={e => update("reactionFx", { ...s.reactionFx, [k]: { ...s.reactionFx[k]!, sound: e.target.value } })}/>
+                  <SoundPicker volume={s.soundVolume} value={s.reactionFx[k]?.sound ?? "none"} onChange={v => update("reactionFx", { ...s.reactionFx, [k]: { ...s.reactionFx[k]!, sound: v } })}/>
                   <Button variant="ghost" size="sm" onClick={() => { playSound(s.reactionFx[k]!.sound, s.soundVolume); runEffect(s.reactionFx[k]!.fx); }}>Probar</Button></div>)}
                 <div className="toggle-row"><span>Anuncios rotativos</span><Toggle checked={s.announceOn} label="Anuncios rotativos" onChange={() => update("announceOn", !s.announceOn)}/></div>
                 <div className="field"><label htmlFor="announcements">Un anuncio por línea (usa el tiempo de rotación)</label><textarea id="announcements" rows={4} value={s.announcements} onChange={e => update("announcements", e.target.value)}/></div>
                 <p className="field-help">10 emotes: escribe el nombre exacto (ej. Kappa). Al aparecer en el chat lanza su efecto y sonido. El sonido puede ser un preset o la URL de un MP3.</p>
-                <datalist id="sound-list">{SOUNDS.map(x => <option key={x} value={x}/>)}</datalist>
-                {s.emoteSlots.map((slot, i) => { const set = (p: Partial<typeof slot>) => update("emoteSlots", s.emoteSlots.map((x, j) => j === i ? { ...x, ...p } : x)); return <div className="field" key={i}>
+                                {s.emoteSlots.map((slot, i) => { const set = (p: Partial<typeof slot>) => update("emoteSlots", s.emoteSlots.map((x, j) => j === i ? { ...x, ...p } : x)); return <div className="field" key={i}>
                   <input placeholder={`Emote ${i + 1}`} value={slot.name} onChange={e => set({ name: e.target.value.trim() })}/>
                   <select value={slot.fx} onChange={e => set({ fx: e.target.value })}>{FX.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-                  <input list="sound-list" value={slot.sound} onChange={e => set({ sound: e.target.value })}/>
+                  <SoundPicker volume={s.soundVolume} value={slot.sound} onChange={v => set({ sound: v })}/>
                   <Button variant="ghost" size="sm" onClick={() => { playSound(slot.sound, s.soundVolume); runEffect(slot.fx); }}>Probar</Button></div>; })}
               </Section>}
               {tab === "Chat en directo" && (

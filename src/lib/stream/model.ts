@@ -40,6 +40,15 @@ export type Settings = {
   reactionFx: Record<string, { fx: string; sound: string }>;
   emoteSlots: { name: string; fx: string; sound: string }[];
   announceOn: boolean;
+  fontSize: number;
+  frameMode: "default" | "color" | "none";
+  frameColor: string;
+  rotatePanels: boolean;
+  ledOn: boolean;
+  ledSub: string;
+  ledVip: string;
+  ledMod: string;
+  ledStreamer: string;
   announcements: string;
 };
 export const defaults: Settings = {
@@ -87,6 +96,15 @@ export const defaults: Settings = {
   },
   emoteSlots: Array.from({ length: 10 }, () => ({ name: "", fx: "none", sound: "none" })),
   announceOn: false,
+  fontSize: 13,
+  frameMode: "default",
+  frameColor: "#ff2a3d",
+  rotatePanels: false,
+  ledOn: true,
+  ledSub: "#a970ff",
+  ledVip: "#ff4fd8",
+  ledMod: "#2ee59d",
+  ledStreamer: "#ffb020",
   announcements: "📣 Sígueme en twitch.tv/yosoyelcalabaza\n💬 Únete al Discord: !discord\n🔥 ¡Gracias por estar aquí, Calabaza Crew!",
 };
 export type Message = {
@@ -183,6 +201,7 @@ export function normalizeSettings(value: unknown): Settings {
   return {
     ...s,
     layoutVersion: 3,
+    fontSize: Math.max(9, Math.min(28, Number(s.fontSize) || 13)),
     reactionFx: { ...defaults.reactionFx, ...(s.reactionFx ?? {}) },
     emoteSlots: Array.from({ length: 10 }, (_, i) => ({ ...defaults.emoteSlots[i]!, ...(s.emoteSlots?.[i] ?? {}) })),
     density: legacy ? "compact" : s.density,
