@@ -2065,22 +2065,23 @@ input:focus, textarea:focus, select:focus {
 
 
 /* Chat-first OBS layouts: each preset has its own fixed source dimensions. */
-.stream-overlay.layout-vertical {
+ .stream-overlay.layout-vertical {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 9px;
   padding: 10px;
 }
+ .stream-overlay.layout-vertical > .overlay-brand { grid-row: 1; grid-column: 1; }
 .stream-overlay.layout-vertical > .overlay-chat {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   min-height: 0;
   padding: 14px 14px 12px;
 }
 .stream-overlay.layout-vertical > .overlay-side {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 3;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
@@ -2097,28 +2098,29 @@ input:focus, textarea:focus, select:focus {
 }
 .stream-overlay.layout-vertical > .overlay-community {
   grid-column: 1;
-  grid-row: 3;
+  grid-row: 4;
 }
-.stream-overlay.layout-horizontal {
+ .stream-overlay.layout-horizontal {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 9px;
 }
+ .stream-overlay.layout-horizontal > .overlay-brand { grid-row: 1; grid-column: 1 / -1; }
 .stream-overlay.layout-horizontal > .overlay-side {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   align-self: stretch;
   overflow: auto;
   padding: 0;
 }
-.stream-overlay.layout-horizontal > .overlay-chat {
+ .stream-overlay.layout-horizontal > .overlay-chat {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
   min-height: 0;
 }
-.stream-overlay.layout-horizontal > .overlay-community {
+ .stream-overlay.layout-horizontal > .overlay-community {
   grid-column: 1 / -1;
-  grid-row: 2;
+  grid-row: 3;
 }
 .stream-overlay.hide-brand {
   grid-template-rows: minmax(0, 1fr) auto auto;
@@ -2126,20 +2128,20 @@ input:focus, textarea:focus, select:focus {
 .stream-overlay.layout-horizontal.hide-brand {
   grid-template-rows: minmax(0, 1fr) auto;
 }
-.stream-overlay.layout-vertical.hide-brand > .overlay-chat {
+ .stream-overlay.layout-vertical.hide-brand > .overlay-chat {
   grid-row: 1;
 }
-.stream-overlay.layout-vertical.hide-brand > .overlay-side {
+ .stream-overlay.layout-vertical.hide-brand > .overlay-side {
   grid-row: 2;
 }
-.stream-overlay.layout-vertical.hide-brand > .overlay-community {
+ .stream-overlay.layout-vertical.hide-brand > .overlay-community {
   grid-row: 3;
 }
-.stream-overlay.layout-horizontal.hide-brand > .overlay-side,
+ .stream-overlay.layout-horizontal.hide-brand > .overlay-side,
 .stream-overlay.layout-horizontal.hide-brand > .overlay-chat {
   grid-row: 1;
 }
-.stream-overlay.layout-horizontal.hide-brand > .overlay-community {
+ .stream-overlay.layout-horizontal.hide-brand > .overlay-community {
   grid-row: 2;
 }
 .stream-overlay.layout-vertical .chat-message p {
