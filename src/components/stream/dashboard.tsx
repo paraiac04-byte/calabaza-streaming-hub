@@ -136,6 +136,8 @@ export function Dashboard() {
   } = useSettings();
   const alerts = useTwitchEvents(userId, overlayId);
   const [tab, setTab] = useState<Tab>("Panel general");
+  const [previewLayout, setPreviewLayout] = useState<"vertical" | "horizontal">("vertical");
+  const [previewBrand, setPreviewBrand] = useState(false);
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -171,20 +173,22 @@ export function Dashboard() {
       setSaving(false);
     }
   }
-  function overlayUrl(resourceId = overlayId) {
+  function overlayUrl(resourceId = overlayId, layout: "vertical" | "horizontal" = previewLayout, showBrand = previewBrand) {
     const url = new URL("/overlay", window.location.origin);
     if (resourceId) url.searchParams.set("id", resourceId);
     else url.searchParams.set("demo", JSON.stringify(s));
+    url.searchParams.set("layout", layout);
+    url.searchParams.set("brand", showBrand ? "1" : "0");
     return url.toString();
   }
-  async function copy() {
+  async function copy(layout: "vertical" | "horizontal" = previewLayout, showBrand = previewBrand) {
     if (!userId) {
       setNotice("Inicia sesión en este panel para generar tu recurso privado de OBS. No tendrás que iniciar sesión dentro de OBS.");
       return;
     }
     try {
       const resourceId = overlayId || await save();
-      const resourceUrl = overlayUrl(resourceId);
+      const resourceUrl = overlayUrl(resourceId, layout, showBrand);
       await navigator.clipboard.writeText(resourceUrl);
       setCopied(true);
       setNotice("Recurso de OBS copiado. Esta URL es pública para el navegador de OBS y no solicita iniciar sesión.");
@@ -398,6 +402,8 @@ export function Dashboard() {
               <div className="preview-stage">
                 <Overlay
                   settings={s}
+                  layout={previewLayout}
+                  showBrand={previewBrand}
                   preview
                   paused={paused}
                   overlayId={overlayId}
@@ -407,7 +413,7 @@ export function Dashboard() {
               </div>
               <div className="preview-tools">
                 <span>
-                  {s.width} × {s.height} px <span> · OBS: {s.width + 144} × {s.height + 180} px</span>
+                  {previewLayout === "vertical" ? "380 × 760 px" : "680 × 430 px"} <span> · {previewBrand ? "Con banner" : "Sin banner"}</span>
                 </span>
                 <div>
                   <Button
@@ -762,29 +768,29 @@ export function Dashboard() {
               {tab === "Apariencia" && (
                 <>
                   <Section title="Formato de OBS" icon={<Monitor />}>
-                    <div className="field-row">
-                      <div className="field">
-                        <label>Ancho (px)</label>
-                        <input
-                          aria-label="Ancho del overlay"
-                          type="number"
-                          min="280"
-                          max="900"
-                          value={s.width}
-                          onChange={(e) => update("width", Number(e.target.value))}
-                        />
+                    <div className="field">
+                      <label>Distribución del chat</label>
+                      <div className="layout-choice">
+                        <Button type="button" variant={previewLayout === "vertical" ? "default" : "outline"} onClick={() => setPreviewLayout("vertical")}>
+                          Vertical · móvil
+                        </Button>
+                        <Button type="button" variant={previewLayout === "horizontal" ? "default" : "outline"} onClick={() => setPreviewLayout("horizontal")}>
+                          Horizontal · pantalla
+                        </Button>
                       </div>
-                      <div className="field">
-                        <label>Alto mínimo (px)</label>
-                        <input
-                          aria-label="Alto del overlay"
-                          type="number"
-                          min="400"
-                          max="2000"
-                          value={s.height}
-                          onChange={(e) => update("height", Number(e.target.value))}
-                        />
-                      </div>
+                      <p className="field-help">Vertical: chat grande arriba y módulos secundarios debajo. Horizontal: chat amplio a la derecha.</p>
+                    </div>
+                    <div className="toggle-row">
+                      <span>Mostrar banner con el nombre del canal</span>
+                      <Toggle checked={previewBrand} label="Mostrar banner superior" onChange={() => setPreviewBrand((v) => !v)} />
+                    </div>
+                    <div className="layout-copy-actions">
+                      <Button type="button" variant="outline" onClick={() => copy("vertical", previewBrand)}>
+                        <Copy /> Copiar versión vertical
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => copy("horizontal", previewBrand)}>
+                        <Copy /> Copiar versión horizontal
+                      </Button>
                     </div>
                     <div className="range-label">
                       <label htmlFor="opacity">Opacidad del fondo</label>
