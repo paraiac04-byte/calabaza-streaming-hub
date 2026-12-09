@@ -2044,3 +2044,21 @@ input:focus, textarea:focus, select:focus {
     font-size: 27px;
   }
 }
+
+
+/* Keep the chat typography linked to the dashboard font-size setting.
+   The earlier fixed-size overlay rules must not override this value. */
+.stream-overlay .chat-message p,
+.stream-overlay .message-author {
+  font-size: var(--overlay-font, 13px) !important;
+}
+
+.stream-overlay .chat-message p {
+  line-height: 1.35;
+}
+
+.stream-overlay .message-author small,
+.stream-overlay .message-author time,
+.stream-overlay .sub-detail {
+  font-size: 0.75em;
+}
