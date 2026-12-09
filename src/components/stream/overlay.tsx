@@ -44,6 +44,8 @@ const roles = {
 };
 export function Overlay({
   settings: s,
+  layout = "horizontal",
+  showBrand = true,
   preview = false,
   paused = false,
   onPin,
@@ -51,6 +53,8 @@ export function Overlay({
   incomingEvents = [],
 }: {
   settings: Settings;
+  layout?: "vertical" | "horizontal";
+  showBrand?: boolean;
   preview?: boolean;
   paused?: boolean;
   onPin?: (message: Message) => void;
@@ -176,8 +180,8 @@ export function Overlay({
   const h = highlights[hIndex];
   const list = visibleMessages(messages, s);
   const vars = {
-    "--overlay-width": `${s.width}px`,
-    "--overlay-height": `${s.height}px`,
+    "--overlay-width": `${layout === "vertical" ? 380 : 680}px`,
+    "--overlay-height": `${layout === "vertical" ? 760 : 430}px`,
     "--overlay-opacity": `${s.opacity}%`,
     "--overlay-font": `${s.fontSize}px`,
     "--frame": s.frameMode === "none" ? "transparent" : s.frameColor,
@@ -185,19 +189,19 @@ export function Overlay({
   } as CSSProperties;
   return (
     <div
-      className={`stream-overlay ${s.frameMode !== "default" ? "custom-frame" : ""} ${preview ? "is-preview" : ""} ${s.density} ${s.animations ? "animated" : ""} ${s.color}`}
+      className={`stream-overlay layout-${layout} ${!showBrand ? "hide-brand" : ""} ${s.frameMode !== "default" ? "custom-frame" : ""} ${preview ? "is-preview" : ""} ${s.density} ${s.animations ? "animated" : ""} ${s.color}`}
       style={vars}
     >
       <ReactionLayer reaction={reaction} animate={s.animations} />
       <i className="overlay-sheen" aria-hidden="true" />
-      <header className="overlay-brand">
+      {showBrand && <header className="overlay-brand">
         <img src={emblem.url} alt="Emblema del canal" />
         <div>
           <strong>{s.channel}</strong>
           <span>LA COMUNIDAD NO PARA</span>
         </div>
         <Flame size={20} />
-      </header>
+      </header>}
       <div className="overlay-side">
       {s.announceOn && notes.length > 0 && showP("a") && <section className="announce-banner" aria-live="polite"><p key={ann % notes.length}>{notes[ann % notes.length]}</p></section>}
       {s.donors && h && showP("d") && (
