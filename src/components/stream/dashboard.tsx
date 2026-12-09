@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Copy,
   ChevronRight,
+  ChevronDown,
   Bell,
   Save,
   RotateCcw,
@@ -86,16 +87,27 @@ function Section({
   children: ReactNode;
   tag?: string;
 }) {
+  const [expanded, setExpanded] = useState(
+    title === "Módulos del overlay" || title === "Tu canal" || title === "Formato de OBS",
+  );
   return (
-    <section className="settings-section">
-      <div className="settings-title">
-        <h3>
+    <section className={`settings-section ${expanded ? "is-expanded" : ""}`}>
+      <button
+        type="button"
+        className="settings-title"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <span className="settings-title-main">
           {icon}
-          {title}
-        </h3>
-        {tag && <small>{tag}</small>}
-      </div>
-      {children}
+          <span>{title}</span>
+        </span>
+        <span className="settings-title-meta">
+          {tag && <small>{tag}</small>}
+          <ChevronDown className="settings-chevron" size={16} />
+        </span>
+      </button>
+      {expanded && <div className="settings-content">{children}</div>}
     </section>
   );
 }
@@ -159,19 +171,26 @@ export function Dashboard() {
       setSaving(false);
     }
   }
-  function overlayUrl() {
+  function overlayUrl(resourceId = overlayId) {
     const url = new URL("/overlay", window.location.origin);
-    if (overlayId) url.searchParams.set("id", overlayId);
+    if (resourceId) url.searchParams.set("id", resourceId);
     else url.searchParams.set("demo", JSON.stringify(s));
     return url.toString();
   }
   async function copy() {
+    if (!userId) {
+      setNotice("Inicia sesión en este panel para generar tu recurso privado de OBS. No tendrás que iniciar sesión dentro de OBS.");
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(overlayUrl());
+      const resourceId = overlayId || await save();
+      const resourceUrl = overlayUrl(resourceId);
+      await navigator.clipboard.writeText(resourceUrl);
       setCopied(true);
+      setNotice("Recurso de OBS copiado. Esta URL es pública para el navegador de OBS y no solicita iniciar sesión.");
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      setNotice("No se pudo copiar el enlace. Abre el overlay y copia su dirección.");
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "No se pudo generar el recurso de OBS.");
     }
   }
   const show = (...tabs: Tab[]) => tab === "Panel general" || tabs.includes(tab);
@@ -295,13 +314,23 @@ export function Dashboard() {
               </p>
             </div>
             <div className="heading-actions">
-              <Button variant="outline" onClick={copy}>
-                {copied ? <Check /> : <Copy />}
-                {copied ? "Enlace copiado" : "Copiar enlace OBS"}
-              </Button>
               <Button onClick={() => window.open(overlayUrl(), "_blank", "noopener,noreferrer")}>
                 <ExternalLink />
                 Abrir overlay
+              </Button>
+            </div>
+          </div>
+          <div className="obs-setup-strip">
+            <div className="obs-setup-icon"><Monitor size={21} /></div>
+            <div className="obs-setup-copy">
+              <strong>Tu recurso de navegador para OBS</strong>
+              <span>Genera una URL pública y pégala en Fuentes → Navegador. OBS no necesitará iniciar sesión.</span>
+            </div>
+            <div className="obs-setup-actions">
+              <span className={overlayId ? "obs-ready" : "obs-pending"}>{overlayId ? "RECURSO LISTO" : "PENDIENTE DE GENERAR"}</span>
+              <Button onClick={copy} disabled={saving || loading}>
+                {copied ? <Check /> : <Copy />}
+                {copied ? "Copiado" : "Copiar recurso OBS"}
               </Button>
             </div>
           </div>
