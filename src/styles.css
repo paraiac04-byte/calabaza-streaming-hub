@@ -2062,3 +2062,149 @@ input:focus, textarea:focus, select:focus {
 .stream-overlay .sub-detail {
   font-size: 0.75em;
 }
+
+
+/* Chat-first OBS layouts: each preset has its own fixed source dimensions. */
+.stream-overlay.layout-vertical {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 9px;
+  padding: 10px;
+}
+.stream-overlay.layout-vertical > .overlay-chat {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+  padding: 14px 14px 12px;
+}
+.stream-overlay.layout-vertical > .overlay-side {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 7px;
+  padding: 0;
+  overflow: visible;
+}
+.stream-overlay.layout-vertical > .overlay-side > section {
+  min-width: 0;
+  padding: 9px 10px;
+}
+.stream-overlay.layout-vertical > .overlay-side > .announce-banner {
+  grid-column: 1 / -1;
+}
+.stream-overlay.layout-vertical > .overlay-community {
+  grid-column: 1;
+  grid-row: 3;
+}
+.stream-overlay.layout-horizontal {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+.stream-overlay.layout-horizontal > .overlay-side {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  overflow: auto;
+  padding: 0;
+}
+.stream-overlay.layout-horizontal > .overlay-chat {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+}
+.stream-overlay.layout-horizontal > .overlay-community {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.stream-overlay.hide-brand {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.stream-overlay.layout-horizontal.hide-brand {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.stream-overlay.layout-vertical.hide-brand > .overlay-chat {
+  grid-row: 1;
+}
+.stream-overlay.layout-vertical.hide-brand > .overlay-side {
+  grid-row: 2;
+}
+.stream-overlay.layout-vertical.hide-brand > .overlay-community {
+  grid-row: 3;
+}
+.stream-overlay.layout-horizontal.hide-brand > .overlay-side,
+.stream-overlay.layout-horizontal.hide-brand > .overlay-chat {
+  grid-row: 1;
+}
+.stream-overlay.layout-horizontal.hide-brand > .overlay-community {
+  grid-row: 2;
+}
+.stream-overlay.layout-vertical .chat-message p {
+  font-size: max(var(--overlay-font, 13px), 18px) !important;
+  line-height: 1.42;
+}
+.stream-overlay.layout-vertical .message-author {
+  font-size: max(var(--overlay-font, 13px), 16px) !important;
+}
+.stream-overlay.layout-horizontal .chat-message p {
+  font-size: max(var(--overlay-font, 13px), 17px) !important;
+  line-height: 1.4;
+}
+.stream-overlay.layout-horizontal .message-author {
+  font-size: max(var(--overlay-font, 13px), 15px) !important;
+}
+.stream-overlay.layout-vertical .chat-message {
+  padding: 8px 3px;
+}
+.stream-overlay.layout-vertical .chat-heading {
+  padding-bottom: 10px;
+  margin-bottom: 7px;
+}
+.stream-overlay.layout-vertical .chat-heading > span {
+  font-size: 15px;
+}
+.stream-overlay.layout-vertical .pinned-message {
+  font-size: 13px;
+  padding: 8px 9px;
+}
+.stream-overlay.layout-vertical .overlay-side .highlight-card strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+}
+.stream-overlay.layout-vertical .overlay-side .highlight-card > b {
+  font-size: 16px;
+}
+.stream-overlay.layout-vertical .overlay-side .overlay-goal p,
+.stream-overlay.layout-vertical .overlay-side .overlay-question p {
+  font-size: 13px;
+}
+.stream-overlay.hide-brand > .overlay-brand {
+  display: none !important;
+}
+.layout-choice,
+.layout-copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.layout-copy-actions {
+  margin-top: 12px;
+}
+.layout-copy-actions .button {
+  flex: 1 1 180px;
+  min-height: 40px;
+  white-space: normal;
+}
+@media (max-width: 680px) {
+  .stream-overlay.layout-horizontal {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .stream-overlay.layout-vertical > .overlay-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
