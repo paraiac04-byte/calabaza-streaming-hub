@@ -38,3 +38,4 @@ use the editor.
 - Receive authorized Twitch EventSub over WebSocket in the owner's open panel and relay allowlisted presentation events through owner-scoped writes and an exact-overlay recent-events RPC; OBS must never receive connector credentials.
 - Store per-user Twitch connection handles encrypted server-side and exchange OAuth codes only in authenticated server handlers; keep consent in a same-origin-validated popup.
 - Keep outward reaction effects outside the compact panel and use a separate transparent OBS canvas margin so animations do not increase panel dimensions.
+- Monthly highlights accumulate only in the owner's open panel (owner-scoped row per overlay and month); OBS reads the six allowlisted cards through an exact-overlay RPC.

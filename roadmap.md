@@ -10,6 +10,6 @@
 - [x] Crear reacciones GG, bits, suscripciones, seguidores, raid y tren del hype con pruebas separadas de eventos reales.
 - [ ] Conectar Twitch autorizado: preparado y probado con alertas de prueba; falta que el streamer autorice su cuenta en Twitch.
 - [x] Verificar reglas, guardado y animaciones en escritorio y móvil.
-- [ ] Sustituir donantes por seis destacados mensuales con recuentos reales y exclusión de bots.
-- [ ] Mejorar tipografía, separación y efectos neón de VIPs y suscriptores para la franja inferior.
-- [ ] Verificar rotación, acumulación mensual y presentación en OBS.
+- [x] Sustituir donantes por seis destacados mensuales con recuentos reales y exclusión de bots.
+- [x] Mejorar tipografía, separación y efectos neón de VIPs y suscriptores para la franja inferior.
+- [x] Verificar rotación, acumulación mensual y presentación en OBS.

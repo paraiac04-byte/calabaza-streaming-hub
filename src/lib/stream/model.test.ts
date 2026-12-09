@@ -70,3 +70,27 @@ describe("Reglas del overlay", () => {
       ).toBe(role);
   });
 });
+import { accumulateMonthly, emptyMonthlyState, monthlyHighlights } from "./model";
+describe("Destacados del mes", () => {
+  const ev = (id: string, kind: "bits" | "sub", name: string, amount: number, gifted = false) => ({ id, kind, name, amount, level: 1, progress: 0, test: false, gifted });
+  it("calcula mayores donantes, últimos y chateador sin bots, sin contar dos veces", () => {
+    const messages = [
+      { id: "1", name: "Nightbot", text: "a", role: "viewer" as const }, { id: "2", name: "Nightbot", text: "b", role: "viewer" as const },
+      { id: "3", name: "Ana", text: "Kappa", role: "viewer" as const, emotes: [{ id: "25", name: "Kappa", count: 2 }] },
+    ];
+    const events = [ev("a", "bits", "Leo", 100), ev("b", "bits", "Mia", 300), ev("c", "bits", "Leo", 250), ev("d", "sub", "Sam", 5, true), ev("e", "sub", "Eva", 1)];
+    let state = accumulateMonthly(emptyMonthlyState(), messages, events);
+    state = accumulateMonthly(state, messages, events);
+    const h = Object.fromEntries(monthlyHighlights(state).map(x => [x.kind, x]));
+    expect(h["topBits"]).toMatchObject({ name: "Leo", value: 350 });
+    expect(h["lastBits"]).toMatchObject({ name: "Leo", value: 250 });
+    expect(h["topSubs"]).toMatchObject({ name: "Sam", value: 5 });
+    expect(h["lastSub"]?.name).toBe("Eva");
+    expect(h["topChatter"]).toMatchObject({ name: "Ana", value: 1 });
+    expect(h["topEmote"]).toMatchObject({ name: "Kappa", value: 2 });
+  });
+  it("lee los emotes que envía Twitch", () => {
+    const m = parseMessage('@emotes=25:0-4,6-10;display-name=Ana :ana!u@h PRIVMSG #c :Kappa Kappa');
+    expect(m?.emotes).toEqual([{ id: "25", name: "Kappa", count: 2 }]);
+  });
+});

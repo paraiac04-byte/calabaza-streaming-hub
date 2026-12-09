@@ -38,7 +38,7 @@ export type Settings = {
 export const defaults: Settings = {
   channel: "yosoyelcalabaza",
   width: 820,
-  height: 400,
+  height: 460,
   opacity: 62,
   density: "compact",
   animations: true,
@@ -167,7 +167,7 @@ export function normalizeSettings(value: unknown): Settings {
     layoutVersion: 3,
     density: legacy ? "compact" : s.density,
     width: Math.max(280, Math.min(900, Number(s.layoutVersion < 3 && s.width === 340 ? 820 : legacy && s.width === 400 ? 340 : s.width) || 820)),
-    height: Math.max(400, Math.min(2000, Number(s.layoutVersion < 3 && s.height === 560 ? 400 : legacy && s.height === 800 ? 560 : s.height) || 400)),
+    height: Math.max(400, Math.min(2000, Number(s.layoutVersion < 3 && s.height === 560 ? 460 : legacy && s.height === 800 ? 560 : s.height) || 460)),
     goalCurrent: Math.max(0, Number(s.goalCurrent) || 0),
     goalTarget: Math.max(1, Number(s.goalTarget) || 1000),
     maxMessages: Math.max(1, Math.min(30, Number(s.maxMessages) || 7)),

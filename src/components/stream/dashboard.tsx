@@ -165,8 +165,8 @@ export function Dashboard() {
     },
     {
       key: "donors" as const,
-      name: "Top donantes",
-      detail: "Reconocimiento en rotación · Demo",
+      name: "Destacados del mes",
+      detail: "Bits, subs, chat y emotes en rotación",
       icon: Trophy,
     },
     {
@@ -251,7 +251,7 @@ export function Dashboard() {
           <div className="topbar-right">
             <span className="status-pill">
               <i className="demo-dot" />{" "}
-              {s.twitch ? "TWITCH ACTIVADO · DONANTES DEMO" : "MODO DEMO"}
+              {s.twitch ? "TWITCH ACTIVADO" : "MODO DEMO"}
             </span>
             <Button
               variant="ghost"
@@ -317,10 +317,10 @@ export function Dashboard() {
                 <Trophy size={19} />
               </div>
               <div>
-                <label>RANKING DE DONANTES</label>
+                <label>DESTACADOS</label>
                 <strong>
-                  {s.period}
-                  <small>Datos demo</small>
+                  Mes actual
+                  <small>{userId ? "Recuento en vivo" : "Datos demo"}</small>
                 </strong>
               </div>
             </div>
@@ -478,19 +478,7 @@ export function Dashboard() {
                 </Section>
               )}
               {show("Donantes") && (
-                <Section title="Rotativa de donantes" icon={<Trophy />}>
-                  <div className="segments">
-                    {(["Semanal", "Mensual", "Histórico"] as const).map((p) => (
-                      <Button
-                        key={p}
-                        variant="ghost"
-                        className={s.period === p ? "selected" : ""}
-                        onClick={() => update("period", p)}
-                      >
-                        {p}
-                      </Button>
-                    ))}
-                  </div>
+                <Section title="Rotativa de destacados" icon={<Trophy />}>
                   <div className="range-label">
                     <label htmlFor="rotation">Duración de cada tarjeta</label>
                     <b>{s.rotation} segundos</b>
@@ -505,19 +493,19 @@ export function Dashboard() {
                   />
                   <div className="toggle-row">
                     <div>
-                      <span>Mostrar importes</span>
+                      <span>Mostrar cifras</span>
                     </div>
                     <Toggle
                       checked={s.showAmounts}
-                      label="Mostrar importes"
+                      label="Mostrar cifras"
                       onChange={() => update("showAmounts", !s.showAmounts)}
                     />
                   </div>
                   {tab === "Donantes" && (
                     <>
                       <p className="field-help">
-                        ShadowKing · 125 € / LunaPixel · 85 € / DaniGG · 50 €. Ejemplos ficticios;
-                        los periodos no representan donaciones reales.
+                        Seis tarjetas del mes en curso: bits, subs regaladas, último sub, últimos bits,
+                        chateador (sin bots conocidos) y emote más usado. Se cuentan mientras este panel está abierto.
                       </p>
                       <Button
                         variant="outline"

@@ -11,12 +11,17 @@ import {
   Sparkles,
   Users,
   Target,
+  Gem,
+  Gift,
+  Heart,
+  Smile,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/stream-emblem.asset.json";
 import {
-  demoDonors,
   progress,
+  highlightLabels,
+  type HighlightKind,
   canShowAlert,
   visibleMessages,
   chatReaction,
@@ -27,6 +32,8 @@ import {
 import { useChat } from "@/lib/stream/use-chat";
 import { useOverlayEvents } from "@/lib/stream/use-events";
 import { ReactionLayer } from "./reaction-layer";
+import { useHighlights } from "@/lib/stream/use-highlights";
+const highlightIcons: Record<HighlightKind, typeof Gem> = { topBits: Gem, topSubs: Gift, lastSub: Star, lastBits: Diamond, topChatter: MessageSquare, topEmote: Smile };
 const roles = {
   vip: { icon: Diamond, label: "VIP" },
   sub: { icon: Star, label: "SUB" },
@@ -61,6 +68,7 @@ export function Overlay({
   const [reaction, setReaction] = useState<StreamReaction | null>(null);
   const publicEvents = useOverlayEvents(preview ? undefined : overlayId);
   const { messages, status } = useChat(s.channel, s.twitch);
+  const highlights = useHighlights(overlayId, preview, s.twitch, messages, incomingEvents);
   useEffect(() => {
     if (!s.reactions) { setQueue([]); setReaction(null); return; }
     const last = messages.at(-1);
@@ -96,7 +104,7 @@ export function Overlay({
   }, [messages, s.maxMessages, s.density]);
   useEffect(() => {
     if (paused || s.donorPaused) return;
-    const t = setInterval(() => setDonor((i) => (i + 1) % demoDonors.length), s.rotation * 1000);
+    const t = setInterval(() => setDonor((i) => i + 1), s.rotation * 1000);
     return () => clearInterval(t);
   }, [s.rotation, paused, s.donorPaused]);
   useEffect(() => {
@@ -129,7 +137,8 @@ export function Overlay({
     const t = setTimeout(() => setWelcome(""), Math.max(5, s.alertSeconds) * 1000);
     return () => clearTimeout(t);
   }, [messages, s.welcome, s.twitch, s.welcomeText, s.alertSeconds]);
-  const d = demoDonors[donor] ?? demoDonors[0];
+  const hIndex = highlights.length ? donor % highlights.length : 0;
+  const h = highlights[hIndex];
   const list = visibleMessages(messages, s);
   const vars = {
     "--overlay-width": `${s.width}px`,
@@ -143,6 +152,7 @@ export function Overlay({
       style={vars}
     >
       <ReactionLayer reaction={reaction} animate={s.animations} />
+      <i className="overlay-sheen" aria-hidden="true" />
       <header className="overlay-brand">
         <img src={emblem.url} alt="Emblema del canal" />
         <div>
@@ -151,30 +161,27 @@ export function Overlay({
         </div>
         <Flame size={20} />
       </header>
-      {s.donors && d && (
-        <section className="donor-banner">
+      <div className="overlay-side">
+      {s.donors && h && (
+        <section className="highlight-banner" aria-live="polite">
           <div className="overline">
-            <Trophy size={13} /> TOP DONANTES <span className="demo-mini">DEMO</span>
-            <span className="period">{s.period}</span>
+            <Trophy size={15} /> DESTACADOS DEL MES {!overlayId && <span className="demo-mini">DEMO</span>}
           </div>
-          <div className="donor-person">
-            <div className={`rank-medal rank-${d.rank}`}>
-              <Crown size={25} />
-              <small>#{d.rank}</small>
-            </div>
+          {(() => { const Icon = highlightIcons[h.kind]; return (
+          <div className={`highlight-card highlight-${h.kind}`} key={`${h.kind}-${hIndex}`}>
+            <div className="highlight-icon">{h.kind === "topEmote" && h.emoteId ? <img src={`https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(h.emoteId)}/default/dark/2.0`} alt={h.name} /> : <Icon size={24} />}</div>
             <div>
-              <strong>{d.name}</strong>
-              <span>Gracias por ser parte de esto</span>
+              <span>{highlightLabels[h.kind]}</span>
+              <strong>{h.name}</strong>
             </div>
-            {s.showAmounts && (
-              <b>
-                {d.amount.toFixed(2)} <small>€</small>
-              </b>
+            {s.showAmounts && h.value > 0 && h.kind !== "lastSub" && (
+              <b>{h.value.toLocaleString("es")}<small>{h.kind.includes("Bits") ? " bits" : h.kind === "topSubs" ? " subs" : h.kind === "topChatter" ? " msgs" : " usos"}</small></b>
             )}
-          </div>
+            {h.kind === "lastSub" && <Heart className="highlight-heart" size={20} />}
+          </div>); })()}
           <div className="rotation-dots">
-            {demoDonors.map((v, i) => (
-              <i key={v.name} className={i === donor ? "active" : ""} />
+            {highlights.map((v, i) => (
+              <i key={v.kind} className={i === hIndex ? "active" : ""} />
             ))}
           </div>
         </section>
@@ -208,6 +215,7 @@ export function Overlay({
           <p>{s.questionText}</p>
         </section>
       )}
+      </div>
       {s.chat && (
         <section className="overlay-chat">
           <div className="chat-heading">
@@ -245,7 +253,7 @@ export function Overlay({
               return (
                 <article
                   key={m.id}
-                  className={`chat-message role-${m.role} ${special ? "featured" : ""}`}
+                  className={`chat-message role-${m.role} ${special ? "featured" : ""} ${m.role === "vip" || m.role === "sub" || m.subscriber ? "neon-ring" : ""}`}
                 >
                   <div className="message-author">
                     {m.role !== "viewer" && <Icon size={13} />}
