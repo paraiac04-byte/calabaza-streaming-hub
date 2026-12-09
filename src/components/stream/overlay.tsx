@@ -32,6 +32,7 @@ import {
 import { useChat } from "@/lib/stream/use-chat";
 import { useOverlayEvents } from "@/lib/stream/use-events";
 import { ReactionLayer } from "./reaction-layer";
+import { emoteUrl, playSound, runEffect } from "@/lib/stream/fx";
 import { useHighlights } from "@/lib/stream/use-highlights";
 const highlightIcons: Record<HighlightKind, typeof Gem> = { topBits: Gem, topSubs: Gift, lastSub: Star, lastBits: Diamond, topChatter: MessageSquare, topEmote: Smile };
 const roles = {
@@ -137,6 +138,37 @@ export function Overlay({
     const t = setTimeout(() => setWelcome(""), Math.max(5, s.alertSeconds) * 1000);
     return () => clearTimeout(t);
   }, [messages, s.welcome, s.twitch, s.welcomeText, s.alertSeconds]);
+  const [ann, setAnn] = useState(0);
+  const notes = s.announcements.split("\n").map(x => x.trim()).filter(Boolean);
+  useEffect(() => {
+    if (!s.announceOn || notes.length < 2) return;
+    const t = setInterval(() => setAnn(i => i + 1), Math.max(3, s.rotation) * 1000);
+    return () => clearInterval(t);
+  }, [s.announceOn, s.rotation, notes.length]);
+  const emoteCd = useRef<Record<number, number>>({});
+  const lastMsg = useRef("");
+  useEffect(() => {
+    if (!reaction || !s.sounds) return;
+    const c = s.reactionFx[reaction.kind];
+    if (!c) return;
+    playSound(c.sound, s.soundVolume);
+    runEffect(c.fx, { from: chatList.current?.getBoundingClientRect() });
+  }, [reaction]);
+  useEffect(() => {
+    const m = messages.at(-1);
+    if (!m || m.id === lastMsg.current || !s.sounds) return;
+    lastMsg.current = m.id;
+    const words = m.text.split(/\s+/);
+    s.emoteSlots.forEach((slot, i) => {
+      if (!slot.name || !words.includes(slot.name)) return;
+      const now = Date.now();
+      if (now - (emoteCd.current[i] ?? 0) < s.emoteCooldown * 1000) return;
+      emoteCd.current[i] = now;
+      const id = m.emotes?.find(e => e.name === slot.name)?.id;
+      playSound(slot.sound, s.soundVolume);
+      runEffect(slot.fx, { from: chatList.current?.getBoundingClientRect(), img: id ? emoteUrl(id) : undefined });
+    });
+  }, [messages]);
   const hIndex = highlights.length ? donor % highlights.length : 0;
   const h = highlights[hIndex];
   const list = visibleMessages(messages, s);
@@ -162,6 +194,7 @@ export function Overlay({
         <Flame size={20} />
       </header>
       <div className="overlay-side">
+      {s.announceOn && notes.length > 0 && <section className="announce-banner" aria-live="polite"><p key={ann % notes.length}>{notes[ann % notes.length]}</p></section>}
       {s.donors && h && (
         <section className="highlight-banner" aria-live="polite">
           <div className="overline">
@@ -272,7 +305,7 @@ export function Overlay({
                       </Button>
                     )}
                   </div>
-                  <p>{m.text}</p>
+                  <p>{m.text.split(/(\s+)/).map((w, k) => { const e = m.emotes?.find(x => x.name === w); return e ? <img key={k} className="chat-emote" src={emoteUrl(e.id)} alt={w} style={{ height: "1.5em", verticalAlign: "middle" }} /> : w; })}</p>
                   {m.detail && <span className="sub-detail">{m.detail}</span>}
                 </article>
               );

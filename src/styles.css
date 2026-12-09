@@ -1498,3 +1498,7 @@ h1 {
 .highlight-card span { line-height: 1.2; }
 .stream-overlay .chat-message.featured.neon-ring { margin: 6px 2px; border-left: 0; }
 .stream-overlay .chat-message.neon-ring + .chat-message.neon-ring { margin-top: 8px; }
+
+.announce-banner{border:1px solid color-mix(in oklab,var(--primary) 55%,transparent);border-left:4px solid var(--primary);border-radius:10px;padding:.55rem .8rem;background:oklch(0 0 0 / .45);font-weight:700;font-size:.85rem;box-shadow:0 0 14px color-mix(in oklab,var(--primary) 25%,transparent)}
+.announce-banner p{margin:0;animation:announce-in .5s}
+@keyframes announce-in{from{opacity:0;transform:translateX(-10px)}}

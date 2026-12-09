@@ -34,6 +34,13 @@ export type Settings = {
   color: "red" | "crimson";
   layoutVersion: number;
   reactions: boolean;
+  sounds: boolean;
+  soundVolume: number;
+  emoteCooldown: number;
+  reactionFx: Record<string, { fx: string; sound: string }>;
+  emoteSlots: { name: string; fx: string; sound: string }[];
+  announceOn: boolean;
+  announcements: string;
 };
 export const defaults: Settings = {
   channel: "yosoyelcalabaza",
@@ -71,6 +78,16 @@ export const defaults: Settings = {
   color: "red",
   layoutVersion: 3,
   reactions: true,
+  sounds: true,
+  soundVolume: 60,
+  emoteCooldown: 4,
+  reactionFx: {
+    gg: { fx: "confetti", sound: "pop" }, bits: { fx: "coins", sound: "coin" }, sub: { fx: "confetti", sound: "fanfare" },
+    follow: { fx: "rain", sound: "pop" }, raid: { fx: "fireworks", sound: "horn" }, hype: { fx: "fireworks", sound: "tada" },
+  },
+  emoteSlots: Array.from({ length: 10 }, () => ({ name: "", fx: "none", sound: "none" })),
+  announceOn: false,
+  announcements: "📣 Sígueme en twitch.tv/yosoyelcalabaza\n💬 Únete al Discord: !discord\n🔥 ¡Gracias por estar aquí, Calabaza Crew!",
 };
 export type Message = {
   id: string;
@@ -144,6 +161,7 @@ export function parseMessage(line: string): Message | null {
     name,
     text: match[3] ?? "",
     role,
+    ...((m => (m && Number(m[1]) > 0 ? { detail: `${m[1]} meses` } : {}))(/(?:subscriber|founder)\/(\d+)/.exec(tags["badge-info"] ?? ""))),
     subscriber: badges.includes("subscriber/") || badges.includes("founder/"),
     emotes: (tags["emotes"] ?? "").split("/").flatMap(entry => {
       const [id, positions] = entry.split(":");
@@ -165,6 +183,8 @@ export function normalizeSettings(value: unknown): Settings {
   return {
     ...s,
     layoutVersion: 3,
+    reactionFx: { ...defaults.reactionFx, ...(s.reactionFx ?? {}) },
+    emoteSlots: Array.from({ length: 10 }, (_, i) => ({ ...defaults.emoteSlots[i]!, ...(s.emoteSlots?.[i] ?? {}) })),
     density: legacy ? "compact" : s.density,
     width: Math.max(280, Math.min(900, Number(s.layoutVersion < 3 && s.width === 340 ? 820 : legacy && s.width === 400 ? 340 : s.width) || 820)),
     height: Math.max(400, Math.min(2000, Number(s.layoutVersion < 3 && s.height === 560 ? 460 : legacy && s.height === 800 ? 560 : s.height) || 460)),

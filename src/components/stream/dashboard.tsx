@@ -1,3 +1,4 @@
+import { FX, SOUNDS, playSound, runEffect } from "@/lib/stream/fx";
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -545,6 +546,24 @@ export function Dashboard() {
                 {alerts.authorized && <Button variant="ghost" size="sm" onClick={alerts.toggleRunning}>{alerts.running ? <Pause/> : <Play/>}{alerts.running ? 'Detener alertas' : 'Activar alertas'}</Button>}
                 {alerts.error && <p className="alert-error" role="alert">{alerts.error}</p>}
                 <p className="field-help">Mantén este panel abierto para recibir bits, suscripciones, seguidores, raids y trenes del hype en OBS. Las pruebas llevan la etiqueta PRUEBA. Donaciones externas sin conectar.</p>
+              </Section>}
+              {show("Integraciones", "Comunidad") && <Section title="Sonidos, efectos y emotes" icon={<Bell/>}>
+                <div className="toggle-row"><span>Sonidos y efectos</span><Toggle checked={s.sounds} label="Sonidos y efectos" onChange={() => update("sounds", !s.sounds)}/></div>
+                <div className="field"><label>Volumen ({s.soundVolume}%)</label><input type="range" min="0" max="100" value={s.soundVolume} onChange={e => update("soundVolume", Number(e.target.value))}/></div>
+                <div className="field"><label>Pausa entre emotes (s)</label><input type="number" min="0" max="60" value={s.emoteCooldown} onChange={e => update("emoteCooldown", Number(e.target.value))}/></div>
+                {(["gg","bits","sub","follow","raid","hype"] as const).map(k => <div className="field" key={k}><label>{k}</label>
+                  <select value={s.reactionFx[k]?.fx} onChange={e => update("reactionFx", { ...s.reactionFx, [k]: { ...s.reactionFx[k]!, fx: e.target.value } })}>{FX.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+                  <input list="sound-list" value={s.reactionFx[k]?.sound} onChange={e => update("reactionFx", { ...s.reactionFx, [k]: { ...s.reactionFx[k]!, sound: e.target.value } })}/>
+                  <Button variant="ghost" size="sm" onClick={() => { playSound(s.reactionFx[k]!.sound, s.soundVolume); runEffect(s.reactionFx[k]!.fx); }}>Probar</Button></div>)}
+                <div className="toggle-row"><span>Anuncios rotativos</span><Toggle checked={s.announceOn} label="Anuncios rotativos" onChange={() => update("announceOn", !s.announceOn)}/></div>
+                <div className="field"><label htmlFor="announcements">Un anuncio por línea (usa el tiempo de rotación)</label><textarea id="announcements" rows={4} value={s.announcements} onChange={e => update("announcements", e.target.value)}/></div>
+                <p className="field-help">10 emotes: escribe el nombre exacto (ej. Kappa). Al aparecer en el chat lanza su efecto y sonido. El sonido puede ser un preset o la URL de un MP3.</p>
+                <datalist id="sound-list">{SOUNDS.map(x => <option key={x} value={x}/>)}</datalist>
+                {s.emoteSlots.map((slot, i) => { const set = (p: Partial<typeof slot>) => update("emoteSlots", s.emoteSlots.map((x, j) => j === i ? { ...x, ...p } : x)); return <div className="field" key={i}>
+                  <input placeholder={`Emote ${i + 1}`} value={slot.name} onChange={e => set({ name: e.target.value.trim() })}/>
+                  <select value={slot.fx} onChange={e => set({ fx: e.target.value })}>{FX.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+                  <input list="sound-list" value={slot.sound} onChange={e => set({ sound: e.target.value })}/>
+                  <Button variant="ghost" size="sm" onClick={() => { playSound(slot.sound, s.soundVolume); runEffect(slot.fx); }}>Probar</Button></div>; })}
               </Section>}
               {tab === "Chat en directo" && (
                 <>
